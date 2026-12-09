@@ -58,7 +58,18 @@ class FilamentMobileLabTest extends TestCase
             ->assertSee('Categories')
             ->assertSee('Mobile Lab')
             ->assertSee('Profile')
-            ->assertSee('Log Out');
+            ->assertSee('Log Out')
+            ->assertSee('fm-mobile-card');
+
+        $this->get('/admin/products')
+            ->assertOk()
+            ->assertSee('fi-ta-table-stacked-on-mobile')
+            ->assertSee('fm-mobile-card');
+
+        $this->get('/admin/categories')
+            ->assertOk()
+            ->assertSee('fi-ta-table-stacked-on-mobile')
+            ->assertSee('fm-mobile-card');
 
         $this->get('/admin/orders')
             ->assertOk()

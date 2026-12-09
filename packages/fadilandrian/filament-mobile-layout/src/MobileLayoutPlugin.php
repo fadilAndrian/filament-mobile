@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Plugins\MobileLayout;
+namespace FadilAndrian\FilamentMobileLayout;
 
 use Closure;
 use Filament\Contracts\Plugin;
@@ -8,7 +8,6 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
@@ -21,11 +20,24 @@ class MobileLayoutPlugin implements Plugin
     protected array | Closure | null $bottomNavItems = null;
 
     /**
+     * @var array<int, int | string> | int | Closure | null
+     */
+    protected array | int | Closure | null $fromNavigation = null;
+
+    /**
      * @var array<int, array<string, mixed>> | Closure | null
      */
     protected array | Closure | null $moreSheetItems = null;
 
     protected bool $showBottomNav = true;
+
+    protected bool $compactTablesOnMobile = true;
+
+    protected bool $hideMobileSidebarToggle = true;
+
+    protected bool $includeProfileInMore = true;
+
+    protected bool $includeLogoutInMore = true;
 
     protected int $maxAutoBottomNavItems = 4;
 
@@ -44,7 +56,21 @@ class MobileLayoutPlugin implements Plugin
 
     public function getId(): string
     {
-        return 'mobile-layout';
+        return 'filament-mobile-layout';
+    }
+
+    /**
+     * Select which panel navigation items appear in the bottom navbar.
+     * Accepts 0-based indices (e.g. [0, 4, 2, 3]), Resource/Page class names,
+     * item labels, or an integer count of leading items.
+     *
+     * @param  array<int, int | string> | int | Closure  $selection
+     */
+    public function fromNavigation(array | int | Closure $selection): static
+    {
+        $this->fromNavigation = $selection;
+
+        return $this;
     }
 
     /**
@@ -74,6 +100,34 @@ class MobileLayoutPlugin implements Plugin
         return $this;
     }
 
+    public function withoutCompactTables(bool $condition = true): static
+    {
+        $this->compactTablesOnMobile = ! $condition;
+
+        return $this;
+    }
+
+    public function hideMobileSidebarToggle(bool $condition = true): static
+    {
+        $this->hideMobileSidebarToggle = $condition;
+
+        return $this;
+    }
+
+    public function withoutProfileInMore(bool $condition = true): static
+    {
+        $this->includeProfileInMore = ! $condition;
+
+        return $this;
+    }
+
+    public function withoutLogoutInMore(bool $condition = true): static
+    {
+        $this->includeLogoutInMore = ! $condition;
+
+        return $this;
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -89,7 +143,20 @@ class MobileLayoutPlugin implements Plugin
             return $items;
         }
 
-        return array_slice($this->collectPanelNavigationItems(), 0, $this->maxAutoBottomNavItems);
+        $panelItems = $this->collectPanelNavigationItems();
+        $selection = $this->fromNavigation instanceof Closure
+            ? ($this->fromNavigation)()
+            : $this->fromNavigation;
+
+        if ($selection === null) {
+            return array_slice($panelItems, 0, $this->maxAutoBottomNavItems);
+        }
+
+        if (is_int($selection)) {
+            return array_slice($panelItems, 0, max(0, $selection));
+        }
+
+        return $this->resolveSelectedNavigationItems($panelItems, $selection);
     }
 
     /**
@@ -117,7 +184,7 @@ class MobileLayoutPlugin implements Plugin
             ->reject(fn (array $item): bool => in_array($this->normalizeUrl((string) ($item['url'] ?? '')), $bottomUrls, true))
             ->values();
 
-        if (filament()->hasProfile() && filled($profileUrl = filament()->getProfileUrl())) {
+        if ($this->includeProfileInMore && filament()->hasProfile() && filled($profileUrl = filament()->getProfileUrl())) {
             $normalizedProfileUrl = $this->normalizeUrl($profileUrl);
             $alreadyPresent = $availableItems->contains(
                 fn (array $item): bool => $this->normalizeUrl((string) ($item['url'] ?? '')) === $normalizedProfileUrl
@@ -139,6 +206,71 @@ class MobileLayoutPlugin implements Plugin
     public function hasBottomNav(): bool
     {
         return $this->showBottomNav;
+    }
+
+    public function hasCompactTables(): bool
+    {
+        return $this->compactTablesOnMobile;
+    }
+
+    public function shouldHideMobileSidebarToggle(): bool
+    {
+        return $this->hideMobileSidebarToggle;
+    }
+
+    public function shouldIncludeLogoutInMore(): bool
+    {
+        return $this->includeLogoutInMore;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $panelItems
+     * @param  array<int, int | string>  $selection
+     * @return array<int, array<string, mixed>>
+     */
+    protected function resolveSelectedNavigationItems(array $panelItems, array $selection): array
+    {
+        $selected = [];
+        $seenUrls = [];
+
+        foreach ($selection as $selector) {
+            $match = null;
+
+            if (is_int($selector)) {
+                $match = $panelItems[$selector] ?? null;
+            } elseif (is_string($selector)) {
+                if (
+                    class_exists($selector) &&
+                    method_exists($selector, 'getUrl') &&
+                    (! method_exists($selector, 'canAccess') || $selector::canAccess())
+                ) {
+                    $targetUrl = $this->normalizeUrl((string) $selector::getUrl());
+
+                    $match = collect($panelItems)->first(
+                        fn (array $item): bool => $this->normalizeUrl((string) ($item['url'] ?? '')) === $targetUrl
+                    );
+                } else {
+                    $match = collect($panelItems)->first(
+                        fn (array $item): bool => strcasecmp((string) ($item['label'] ?? ''), $selector) === 0
+                    );
+                }
+            }
+
+            if ($match === null) {
+                continue;
+            }
+
+            $normalizedUrl = $this->normalizeUrl((string) ($match['url'] ?? ''));
+
+            if (in_array($normalizedUrl, $seenUrls, true)) {
+                continue;
+            }
+
+            $seenUrls[] = $normalizedUrl;
+            $selected[] = $match;
+        }
+
+        return $selected;
     }
 
     /**
@@ -203,15 +335,17 @@ class MobileLayoutPlugin implements Plugin
     {
         $panel->renderHook(
             PanelsRenderHook::STYLES_AFTER,
-            fn () => view('filament.plugins.mobile-layout.styles'),
+            fn () => view('filament-mobile-layout::styles'),
         );
 
         $panel->renderHook(
             PanelsRenderHook::LAYOUT_END,
             fn () => $this->hasBottomNav()
-                ? view('filament.plugins.mobile-layout.bottom-nav', [
+                ? view('filament-mobile-layout::bottom-nav', [
                     'bottomTabs' => $this->getBottomNavItems(),
                     'moreItems' => $this->getMoreSheetItems(),
+                    'hideMobileSidebarToggle' => $this->shouldHideMobileSidebarToggle(),
+                    'showLogout' => $this->shouldIncludeLogoutInMore(),
                 ])
                 : '',
         );
@@ -219,33 +353,9 @@ class MobileLayoutPlugin implements Plugin
 
     public function boot(Panel $panel): void
     {
-        if (! Table::hasMacro('compactOnMobile')) {
-            Table::macro('compactOnMobile', function (): Table {
-                /** @var Table $this */
-                return $this
-                    ->stackedOnMobile()
-                    ->recordClasses('fm-mobile-card');
-            });
-        }
-
-        if (! Column::hasMacro('mobileTitle')) {
-            Column::macro('mobileTitle', function (): Column {
-                /** @var Column $this */
-                return $this->extraCellAttributes(['class' => 'fm-slot-title'], merge: true);
-            });
-        }
-
-        if (! Column::hasMacro('mobileSubtitle')) {
-            Column::macro('mobileSubtitle', function (): Column {
-                /** @var Column $this */
-                return $this->extraCellAttributes(['class' => 'fm-slot-subtitle'], merge: true);
-            });
-        }
-
-        if (! Column::hasMacro('mobileBadge')) {
-            Column::macro('mobileBadge', function (): Column {
-                /** @var Column $this */
-                return $this->extraCellAttributes(['class' => 'fm-slot-badge'], merge: true);
+        if ($this->hasCompactTables()) {
+            Table::configureUsing(function (Table $table): void {
+                $table->compactOnMobile();
             });
         }
     }

@@ -1,6 +1,8 @@
 @props([
     'bottomTabs' => [],
     'moreItems' => [],
+    'hideMobileSidebarToggle' => true,
+    'showLogout' => true,
 ])
 
 @php
@@ -29,6 +31,7 @@
     };
 
     $isMoreActive = collect($moreItems)->contains(fn (array $item): bool => $isTabActive($item));
+    $hasMoreSheet = count($moreItems) > 0 || $showLogout;
 @endphp
 
 @if ($user)
@@ -47,6 +50,15 @@
             .fi-main {
                 padding-bottom: 5.5rem !important;
             }
+
+            @if ($hideMobileSidebarToggle)
+                .fi-sidebar,
+                .fi-sidebar-close-overlay,
+                .fi-topbar-open-sidebar-btn,
+                .fi-layout-sidebar-toggle-btn-ctn {
+                    display: none !important;
+                }
+            @endif
         }
 
         .fm-bottom-bar {
@@ -361,7 +373,7 @@
                 </a>
             @endforeach
 
-            @if (count($moreItems) > 0)
+            @if ($hasMoreSheet)
                 <button
                     type="button"
                     x-on:click="moreOpen = ! moreOpen"
@@ -377,7 +389,7 @@
         </nav>
 
         {{-- "More" Bottom Sheet --}}
-        @if (count($moreItems) > 0)
+        @if ($hasMoreSheet)
             <div
                 x-cloak
                 x-show="moreOpen"
@@ -415,30 +427,34 @@
                     <div class="fm-sheet-divider"></div>
 
                     {{-- 3-Column Icon Tiles --}}
-                    <div class="fm-sheet-grid">
-                        @foreach ($moreItems as $item)
-                            <a
-                                href="{{ $item['url'] }}"
-                                wire:navigate
-                                x-on:click="moreOpen = false"
-                                @class(['fm-sheet-tile', 'is-active' => $isTabActive($item)])
-                            >
-                                <div class="fm-sheet-tile-icon">
-                                    {{ \Filament\Support\generate_icon_html($item['icon']) }}
-                                </div>
-                                <span class="fm-sheet-tile-label">{{ $item['label'] }}</span>
-                            </a>
-                        @endforeach
-                    </div>
+                    @if (count($moreItems) > 0)
+                        <div class="fm-sheet-grid">
+                            @foreach ($moreItems as $item)
+                                <a
+                                    href="{{ $item['url'] }}"
+                                    wire:navigate
+                                    x-on:click="moreOpen = false"
+                                    @class(['fm-sheet-tile', 'is-active' => $isTabActive($item)])
+                                >
+                                    <div class="fm-sheet-tile-icon">
+                                        {{ \Filament\Support\generate_icon_html($item['icon']) }}
+                                    </div>
+                                    <span class="fm-sheet-tile-label">{{ $item['label'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
 
                     {{-- Full-width Log Out Button --}}
-                    <form method="POST" action="{{ filament()->getLogoutUrl() }}" class="fm-sheet-logout-form">
-                        @csrf
-                        <button type="submit" class="fm-sheet-logout-btn">
-                            {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedPower) }}
-                            <span>Log Out</span>
-                        </button>
-                    </form>
+                    @if ($showLogout)
+                        <form method="POST" action="{{ filament()->getLogoutUrl() }}" class="fm-sheet-logout-form">
+                            @csrf
+                            <button type="submit" class="fm-sheet-logout-btn">
+                                {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedPower) }}
+                                <span>Log Out</span>
+                            </button>
+                        </form>
+                    @endif
                 </div>
             </div>
         @endif

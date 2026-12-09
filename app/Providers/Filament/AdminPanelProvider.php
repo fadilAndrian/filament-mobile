@@ -2,10 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Plugins\MobileLayout\MobileLayoutPlugin;
-use App\Filament\Resources\Customers\CustomerResource;
-use App\Filament\Resources\Orders\OrderResource;
-use App\Filament\Resources\Products\ProductResource;
+use FadilAndrian\FilamentMobileLayout\MobileLayoutPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -15,7 +12,6 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -74,32 +70,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->plugin(
                 MobileLayoutPlugin::make()
-                    ->bottomNavItems(fn (): array => [
-                        [
-                            'label' => 'Home',
-                            'url' => Dashboard::getUrl(),
-                            'icon' => Heroicon::OutlinedHome,
-                            'activeRoute' => 'filament.admin.pages.dashboard',
-                        ],
-                        [
-                            'label' => 'Orders',
-                            'url' => OrderResource::getUrl(),
-                            'icon' => Heroicon::OutlinedShoppingBag,
-                            'activeRoute' => 'filament.admin.resources.orders.*',
-                        ],
-                        [
-                            'label' => 'Products',
-                            'url' => ProductResource::getUrl(),
-                            'icon' => Heroicon::OutlinedCube,
-                            'activeRoute' => 'filament.admin.resources.products.*',
-                        ],
-                        [
-                            'label' => 'Customers',
-                            'url' => CustomerResource::getUrl(),
-                            'icon' => Heroicon::OutlinedUsers,
-                            'activeRoute' => 'filament.admin.resources.customers.*',
-                        ],
-                    ]),
+                    ->fromNavigation(4),
             );
     }
 }

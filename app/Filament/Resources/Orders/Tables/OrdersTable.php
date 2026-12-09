@@ -22,7 +22,6 @@ class OrdersTable
     {
         return $table
             ->defaultSort('ordered_at', 'desc')
-            ->compactOnMobile()
             ->columns([
                 TextColumn::make('order_number')
                     ->label('Order Number')
