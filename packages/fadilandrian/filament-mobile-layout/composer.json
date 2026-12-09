@@ -1,11 +1,21 @@
 {
     "name": "fadilandrian/filament-mobile-layout",
     "description": "Mobile-first bottom navigation, More bottom sheet, and compact mobile card tables for Filament v5 panels.",
+    "keywords": [
+        "laravel",
+        "filament",
+        "filament-plugin",
+        "mobile",
+        "bottom-navigation",
+        "responsive"
+    ],
+    "homepage": "https://github.com/fadilAndrian/filament-mobile-layout",
     "type": "library",
     "license": "MIT",
     "authors": [
         {
-            "name": "Fadil Andrian"
+            "name": "Fadil Andrian",
+            "email": "fadil@konnco.com"
         }
     ],
     "require": {
