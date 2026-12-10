@@ -105,6 +105,80 @@ $table->columns([
   MobileLayoutPlugin::make()->withoutCompactTables()
   ```
 
+---
+
+## Technical Reference
+
+### Architecture & Lifecycle
+
+1. **Service Provider (`FadilAndrian\FilamentMobileLayout\FilamentMobileLayoutServiceProvider`)**
+   - Loads package views under the `filament-mobile-layout` namespace and registers the `filament-mobile-layout-views` publish tag.
+   - Registers macros on `Filament\Tables\Table` and `Filament\Tables\Columns\Column`:
+     - `Table::compactOnMobile(bool | Closure $condition = true)`
+     - `Column::mobileTitle()` — adds `.fm-slot-title` via `extraCellAttributes(['class' => 'fm-slot-title'], merge: true)`
+     - `Column::mobileSubtitle()` — adds `.fm-slot-subtitle` via `extraCellAttributes(['class' => 'fm-slot-subtitle'], merge: true)`
+     - `Column::mobileBadge()` — adds `.fm-slot-badge` via `extraCellAttributes(['class' => 'fm-slot-badge'], merge: true)`
+   - **Filament v4.0–v4.6 / v5.0–v5.1 compatibility:** On versions prior to native `Table::stackedOnMobile()` (`v4.7+` / `v5.2+`), `compactOnMobile()` skips calling `stackedOnMobile()` and the service provider registers a `Column::configureUsing()` hook to populate `data-fm-label` attributes so mobile cards still display field labels via CSS `[data-fm-label]::before`.
+
+2. **Plugin Registration & Boot (`FadilAndrian\FilamentMobileLayout\MobileLayoutPlugin`)**
+   - Plugin ID: `'filament-mobile-layout'` (accessible via `MobileLayoutPlugin::get()`).
+   - `register(Panel $panel)`:
+     - Injects `filament-mobile-layout::styles` at `PanelsRenderHook::STYLES_AFTER`.
+     - Injects `filament-mobile-layout::bottom-nav` at `PanelsRenderHook::LAYOUT_END` when bottom navigation is enabled.
+   - `boot(Panel $panel)`:
+     - Applies `Table::configureUsing(fn (Table $table) => $table->compactOnMobile())` when compact mobile tables are enabled.
+
+### `MobileLayoutPlugin` API Reference
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `fromNavigation()` | `array<int, int \| string> \| int \| Closure` | `null` (first 4 items) | Selects panel navigation items for the bottom bar by 0-based index, Resource/Page FQCN, label, or leading count. |
+| `bottomNavItems()` | `array<int, array<string, mixed>> \| Closure` | `null` | Replaces auto-collected bottom navigation items with explicit item arrays. |
+| `moreSheetItems()` | `array<int, array<string, mixed>> \| Closure` | `null` | Replaces auto-collected "More" sheet items with explicit item arrays. |
+| `moreSheetLayout()` | `string \| Closure` | `'grid'` | Sets the "More" menu layout (`'grid'` for icon tiles, `'list'` for horizontal rows). |
+| `moreSheetAsList()` | `bool $condition = true` | `false` | Shorthand for switching the "More" sheet between `'list'` (`true`) and `'grid'` (`false`). |
+| `moreSheetColumns()` | `int \| array<string, int> \| Closure` | `3` (`grid`) / `1` (`list`) | Sets column count in the "More" sheet. Supports an integer or breakpoint map (`default`, `sm`, `md`). |
+| `withoutBottomNav()` | `bool $condition = true` | `false` | Disables rendering the bottom navigation bar and "More" sheet. |
+| `withoutCompactTables()` | `bool $condition = true` | `false` | Disables global `Table::configureUsing` mobile card styling. |
+| `hideMobileSidebarToggle()` | `bool $condition = true` | `true` | Hides Filament's sidebar & mobile drawer toggle below `1024px`. |
+| `withoutProfileInMore()` | `bool $condition = true` | `false` | Excludes the auto-appended Profile item from the "More" sheet. |
+| `withoutLogoutInMore()` | `bool $condition = true` | `false` | Hides the Log Out form button from the "More" sheet footer. |
+
+### Custom Item Array Schema
+
+Each item passed to `bottomNavItems()` or `moreSheetItems()` supports:
+
+```php
+[
+    'label' => 'Orders',                                         // Required: display label
+    'url' => '/admin/orders',                                    // Required: target URL
+    'icon' => \Filament\Support\Icons\Heroicon::OutlinedShoppingBag, // Required: BackedEnum or icon string
+    'active' => true,                                            // Optional: explicit active state (bool)
+    'activeRoute' => 'filament.admin.resources.orders.*',        // Optional: route pattern when 'active' is omitted
+]
+```
+
+### Responsive Breakpoints & "More" Sheet Scroll Behavior
+
+- **`< 1024px` (`max-width: 1023px`):**
+  - Displays `.fm-mobile-nav-root` and adds `padding-bottom: 5.5rem` to `.fi-main` so page content clears the fixed bottom bar.
+  - Transforms tables containing `tr.fm-mobile-card` into mobile card grids (`1` column at `< 640px`, `2` columns at `640px–1023px`), hiding `visibleFrom('lg' | 'xl' | '2xl')` columns and respecting `sm:fi-visible`, `md:fi-visible`, `sm:fi-hidden`, and `md:fi-hidden`.
+- **`>= 1024px` (`min-width: 1024px`):**
+  - Hides `.fm-mobile-nav-root` completely and keeps Filament's standard desktop table and sidebar layout intact.
+- **"More" Bottom Sheet Structure:**
+  - `.fm-sheet-panel` uses a flex column bounded to `max-height: 82dvh` (with `82vh` fallback).
+  - `.fm-sheet-header` (user avatar, name, email) and `.fm-sheet-footer` (Log Out button) remain pinned while `.fm-sheet-body` scrolls vertically (`overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;`).
+  - Column counts are driven via inline CSS custom properties (`--fm-more-columns`, `--fm-more-columns-sm`, `--fm-more-columns-md`) on `.fm-sheet-grid` / `.fm-sheet-list`.
+
+### Upgrading with Published Views
+
+If you previously published views to `resources/views/vendor/filament-mobile-layout`, re-publish after upgrading so new layout features (such as scrollable "More" sheet, list layout, and v4 fallback CSS) take effect:
+
+```bash
+php artisan vendor:publish --tag=filament-mobile-layout-views --force
+php artisan view:clear
+```
+
 ## License
 
 The MIT License (MIT). Please see [LICENSE](LICENSE) for more information.
