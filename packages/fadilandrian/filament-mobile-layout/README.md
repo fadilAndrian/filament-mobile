@@ -119,6 +119,7 @@ $table->columns([
      - `Column::mobileTitle()` — adds `.fm-slot-title` via `extraCellAttributes(['class' => 'fm-slot-title'], merge: true)`
      - `Column::mobileSubtitle()` — adds `.fm-slot-subtitle` via `extraCellAttributes(['class' => 'fm-slot-subtitle'], merge: true)`
      - `Column::mobileBadge()` — adds `.fm-slot-badge` via `extraCellAttributes(['class' => 'fm-slot-badge'], merge: true)`
+   - **Automatic mobile record action overflow (`TablesRenderHook::CONTENT_BEFORE`):** When a table uses `compactOnMobile()` and has more than 2 ungrouped record actions, the service provider preserves all actions inline for desktop (`>= 1024px`), keeps the top 2 actions directly visible in the mobile card footer, and groups the 3rd+ actions (and any existing `ActionGroup`) into a top-right mobile `ActionGroup` (`.fm-mobile-more-action`).
    - **Filament v4.0–v4.6 / v5.0–v5.1 compatibility:** On versions prior to native `Table::stackedOnMobile()` (`v4.7+` / `v5.2+`), `compactOnMobile()` skips calling `stackedOnMobile()` and the service provider registers a `Column::configureUsing()` hook to populate `data-fm-label` attributes so mobile cards still display field labels via CSS `[data-fm-label]::before`.
 
 2. **Plugin Registration & Boot (`FadilAndrian\FilamentMobileLayout\MobileLayoutPlugin`)**
@@ -165,6 +166,7 @@ Each item passed to `bottomNavItems()` or `moreSheetItems()` supports:
 - **`< 1024px` (`max-width: 1023px`):**
   - Displays `.fm-mobile-nav-root` (`.fm-bottom-bar` at `z-index: 25`, staying below Filament sidebars at `z-30` and modals/slide-overs at `z-40`/`z-50`) and adds `padding-bottom: 5.5rem` to `.fi-main` so page content clears the fixed bottom bar.
   - Transforms tables containing `tr.fm-mobile-card` into mobile card grids (`1` column at `< 640px`, `2` columns at `640px–1023px`), hiding `visibleFrom('lg' | 'xl' | '2xl')` columns and respecting `sm:fi-visible`, `md:fi-visible`, `sm:fi-hidden`, and `md:fi-hidden`.
+  - Places row bulk-selection checkboxes (`.fi-ta-selection-cell`) in the **top-left corner** of each mobile card, places the "More" action dropdown (`.fi-dropdown` / `.fm-mobile-more-action`) in the **top-right corner**, and renders up to the top 2 direct record actions at the card footer.
 - **`>= 1024px` (`min-width: 1024px`):**
   - Hides `.fm-mobile-nav-root` completely and keeps Filament's standard desktop table and sidebar layout intact.
 - **"More" Bottom Sheet Structure:**

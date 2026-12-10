@@ -2,12 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use FadilAndrian\FilamentMobileLayout\FilamentMobileLayoutServiceProvider;
 use FadilAndrian\FilamentMobileLayout\MobileLayoutPlugin;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -158,5 +164,66 @@ class FilamentMobileLabTest extends TestCase
         $this->assertStringContainsString('fm-sheet-list-item', $listHtml);
         $this->assertStringContainsString('fm-sheet-list-chevron', $listHtml);
         $this->assertStringContainsString('Extra Menu 14', $listHtml);
+    }
+
+    public function test_compact_mobile_card_places_selection_top_left_more_action_top_right_and_keeps_top_two_actions(): void
+    {
+        $stylesHtml = view('filament-mobile-layout::styles')->render();
+
+        $this->assertStringContainsString('left: 0.875rem !important;', $stylesHtml);
+        $this->assertStringContainsString('top: 0.625rem !important;', $stylesHtml);
+        $this->assertStringContainsString('right: 0.625rem !important;', $stylesHtml);
+        $this->assertStringContainsString('.fm-mobile-overflow-action', $stylesHtml);
+        $this->assertStringContainsString('.fm-mobile-more-action', $stylesHtml);
+
+        filament()->setCurrentPanel(filament()->getPanel('admin'));
+        filament()->bootCurrentPanel();
+
+        $livewire = app(ListProducts::class);
+
+        $table = Table::make($livewire)
+            ->columns([
+                TextColumn::make('name'),
+            ])
+            ->recordActions([
+                Action::make('view'),
+                Action::make('edit'),
+                Action::make('delete'),
+                Action::make('archive'),
+            ]);
+
+        FilamentMobileLayoutServiceProvider::groupOverflowRecordActionsForMobile($table);
+
+        $actions = $table->getRecordActions();
+        $this->assertCount(5, $actions);
+        $this->assertSame('view', $actions[0]->getName());
+        $this->assertSame('edit', $actions[1]->getName());
+        $this->assertSame('delete', $actions[2]->getName());
+        $this->assertSame('archive', $actions[3]->getName());
+        $this->assertInstanceOf(ActionGroup::class, $actions[4]);
+
+        $this->assertSame([], $actions[0]->getExtraAttributes());
+        $this->assertSame([], $actions[1]->getExtraAttributes());
+        $this->assertSame('fm-mobile-overflow-action', $actions[2]->getExtraAttributes()['class'] ?? null);
+        $this->assertSame('fm-mobile-overflow-action', $actions[3]->getExtraAttributes()['class'] ?? null);
+        $this->assertSame('fm-mobile-more-action', $actions[4]->getExtraDropdownAttributes()['class'] ?? null);
+
+        $groupedNames = array_map(
+            static fn (Action | ActionGroup $action): string => $action->getName(),
+            $actions[4]->getActions(),
+        );
+        $this->assertSame(['delete', 'archive'], $groupedNames);
+        $this->assertSame(Action::GROUPED_VIEW, $actions[4]->getActions()[0]->getView());
+
+        $optedOutTable = Table::make($livewire)
+            ->compactOnMobile(false)
+            ->recordActions([
+                Action::make('view'),
+                Action::make('edit'),
+                Action::make('delete'),
+            ]);
+
+        FilamentMobileLayoutServiceProvider::groupOverflowRecordActionsForMobile($optedOutTable);
+        $this->assertCount(3, $optedOutTable->getRecordActions());
     }
 }
