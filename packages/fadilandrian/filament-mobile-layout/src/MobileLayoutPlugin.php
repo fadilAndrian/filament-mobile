@@ -29,6 +29,13 @@ class MobileLayoutPlugin implements Plugin
      */
     protected array | Closure | null $moreSheetItems = null;
 
+    /**
+     * @var int | array<string, int> | Closure | null
+     */
+    protected int | array | Closure | null $moreSheetColumns = null;
+
+    protected string | Closure $moreSheetLayout = 'grid';
+
     protected bool $showBottomNav = true;
 
     protected bool $compactTablesOnMobile = true;
@@ -89,6 +96,30 @@ class MobileLayoutPlugin implements Plugin
     public function moreSheetItems(array | Closure $items): static
     {
         $this->moreSheetItems = $items;
+
+        return $this;
+    }
+
+    /**
+     * @param  int | array<string, int> | Closure  $columns
+     */
+    public function moreSheetColumns(int | array | Closure $columns): static
+    {
+        $this->moreSheetColumns = $columns;
+
+        return $this;
+    }
+
+    public function moreSheetLayout(string | Closure $layout): static
+    {
+        $this->moreSheetLayout = $layout;
+
+        return $this;
+    }
+
+    public function moreSheetAsList(bool $condition = true): static
+    {
+        $this->moreSheetLayout = $condition ? 'list' : 'grid';
 
         return $this;
     }
@@ -223,6 +254,52 @@ class MobileLayoutPlugin implements Plugin
         return $this->includeLogoutInMore;
     }
 
+    public function getMoreSheetLayout(): string
+    {
+        $layout = $this->moreSheetLayout instanceof Closure
+            ? ($this->moreSheetLayout)()
+            : $this->moreSheetLayout;
+
+        $normalized = strtolower(trim((string) $layout));
+
+        return match ($normalized) {
+            'list' => 'list',
+            default => 'grid',
+        };
+    }
+
+    /**
+     * @return array{default: int, sm?: int, md?: int}
+     */
+    public function getMoreSheetColumns(): array
+    {
+        $columns = $this->moreSheetColumns instanceof Closure
+            ? ($this->moreSheetColumns)()
+            : $this->moreSheetColumns;
+
+        $defaultCount = $this->getMoreSheetLayout() === 'list' ? 1 : 3;
+
+        if ($columns === null) {
+            return ['default' => $defaultCount];
+        }
+
+        if (is_int($columns)) {
+            return ['default' => max(1, $columns)];
+        }
+
+        $resolved = [
+            'default' => max(1, (int) ($columns['default'] ?? $defaultCount)),
+        ];
+
+        foreach (['sm', 'md'] as $breakpoint) {
+            if (isset($columns[$breakpoint])) {
+                $resolved[$breakpoint] = max(1, (int) $columns[$breakpoint]);
+            }
+        }
+
+        return $resolved;
+    }
+
     /**
      * @param  array<int, array<string, mixed>>  $panelItems
      * @param  array<int, int | string>  $selection
@@ -346,6 +423,8 @@ class MobileLayoutPlugin implements Plugin
                     'moreItems' => $this->getMoreSheetItems(),
                     'hideMobileSidebarToggle' => $this->shouldHideMobileSidebarToggle(),
                     'showLogout' => $this->shouldIncludeLogoutInMore(),
+                    'moreColumns' => $this->getMoreSheetColumns(),
+                    'moreLayout' => $this->getMoreSheetLayout(),
                 ])
                 : '',
         );

@@ -7,7 +7,7 @@
 A zero-build-step Filament v4 & v5 plugin providing:
 
 - **Mobile Bottom Navigation Bar (`< 1024px`)** with safe-area support and SPA (`wire:navigate`) support
-- **"More" Bottom Sheet** featuring user avatar, name, email, a 3-column icon grid auto-synced from the remaining available panel navigation items (+ Profile), and a Log Out button
+- **"More" Bottom Sheet** featuring a pinned user header, a scrollable menu area (icon grid or compact list with configurable columns) auto-synced from the remaining available panel navigation items (+ Profile), and a pinned Log Out button
 - **Automatic Compact Mobile Card Tables** for **all** Filament tables via `Table::configureUsing(...)` — keeping standard Filament tables on desktop (`>= 1024px`) and transforming into clean cards below `1024px` (`1` column on `< 640px`, `2` columns on `640px–1023px`) while preserving `TextColumn::make()`, `visibleFrom()`, sorting, selection checkboxes, and action buttons
 
 ## Requirements
@@ -68,6 +68,11 @@ MobileLayoutPlugin::make()
     ->moreSheetItems([
         // ...
     ])
+
+    // "More" sheet layout & columns
+    ->moreSheetLayout('grid')       // 'grid' (default) or 'list'
+    ->moreSheetAsList()             // Shorthand for ->moreSheetLayout('list')
+    ->moreSheetColumns(3)           // e.g. 4 or ['default' => 2, 'sm' => 4]
 
     // Visibility & layout toggles
     ->withoutBottomNav()            // Disable bottom navigation bar & More sheet

@@ -3,6 +3,8 @@
     'moreItems' => [],
     'hideMobileSidebarToggle' => true,
     'showLogout' => true,
+    'moreColumns' => null,
+    'moreLayout' => 'grid',
 ])
 
 @php
@@ -17,6 +19,31 @@
         ->take(2)
         ->map(fn (string $part): string => Str::upper(Str::substr($part, 0, 1)))
         ->implode('') ?: 'AD';
+
+    $resolvedMoreLayout = strtolower(trim((string) $moreLayout)) === 'list' ? 'list' : 'grid';
+    $defaultColumns = $resolvedMoreLayout === 'list' ? 1 : 3;
+
+    if (is_int($moreColumns)) {
+        $resolvedMoreColumns = ['default' => max(1, $moreColumns)];
+    } elseif (is_array($moreColumns)) {
+        $resolvedMoreColumns = [
+            'default' => max(1, (int) ($moreColumns['default'] ?? $defaultColumns)),
+        ];
+
+        foreach (['sm', 'md'] as $breakpoint) {
+            if (isset($moreColumns[$breakpoint])) {
+                $resolvedMoreColumns[$breakpoint] = max(1, (int) $moreColumns[$breakpoint]);
+            }
+        }
+    } else {
+        $resolvedMoreColumns = ['default' => $defaultColumns];
+    }
+
+    $columnStyleVars = collect([
+        '--fm-more-columns: ' . $resolvedMoreColumns['default'],
+        isset($resolvedMoreColumns['sm']) ? '--fm-more-columns-sm: ' . $resolvedMoreColumns['sm'] : null,
+        isset($resolvedMoreColumns['md']) ? '--fm-more-columns-md: ' . $resolvedMoreColumns['md'] : null,
+    ])->filter()->implode('; ') . ';';
 
     $isTabActive = static function (array $item): bool {
         if (array_key_exists('active', $item)) {
@@ -145,10 +172,14 @@
         .fm-sheet-panel {
             width: 100%;
             max-width: 520px;
+            max-height: 82vh;
+            max-height: 82dvh;
+            display: flex;
+            flex-direction: column;
             background: #ffffff;
             border-top-left-radius: 22px;
             border-top-right-radius: 22px;
-            padding: 20px 20px calc(22px + env(safe-area-inset-bottom));
+            padding: 20px 0 calc(18px + env(safe-area-inset-bottom));
             box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.16);
         }
 
@@ -162,6 +193,8 @@
             display: flex;
             align-items: center;
             gap: 14px;
+            padding: 0 20px;
+            flex-shrink: 0;
         }
 
         .fm-sheet-avatar {
@@ -204,17 +237,47 @@
         .fm-sheet-divider {
             height: 1px;
             background: #e5e7eb;
-            margin: 16px 0 20px;
+            margin: 16px 20px 14px;
+            flex-shrink: 0;
         }
 
         .dark .fm-sheet-divider {
             background: rgba(255, 255, 255, 0.1);
         }
 
+        .fm-sheet-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 4px 20px 8px;
+        }
+
         .fm-sheet-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 20px 12px;
+            grid-template-columns: repeat(var(--fm-more-columns, 3), minmax(0, 1fr));
+            gap: 18px 12px;
+        }
+
+        .fm-sheet-list {
+            display: grid;
+            grid-template-columns: repeat(var(--fm-more-columns, 1), minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        @media (min-width: 640px) {
+            .fm-sheet-grid[style*="--fm-more-columns-sm"],
+            .fm-sheet-list[style*="--fm-more-columns-sm"] {
+                grid-template-columns: repeat(var(--fm-more-columns-sm), minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 768px) {
+            .fm-sheet-grid[style*="--fm-more-columns-md"],
+            .fm-sheet-list[style*="--fm-more-columns-md"] {
+                grid-template-columns: repeat(var(--fm-more-columns-md), minmax(0, 1fr));
+            }
         }
 
         .fm-sheet-tile {
@@ -273,14 +336,136 @@
 
         .fm-sheet-tile-label {
             margin-top: 8px;
+            max-width: 100%;
             font-size: 13px;
             font-weight: 500;
             text-align: center;
             line-height: 1.25;
+            word-break: break-word;
+        }
+
+        .fm-sheet-list-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            padding: 9px 10px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            text-decoration: none;
+            color: #111827;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .dark .fm-sheet-list-item {
+            color: #f4f4f5;
+        }
+
+        .fm-sheet-list-item:hover,
+        .fm-sheet-list-item:active {
+            background: #f9fafb;
+        }
+
+        .dark .fm-sheet-list-item:hover,
+        .dark .fm-sheet-list-item:active {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .fm-sheet-list-item.is-active {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #b45309;
+        }
+
+        .dark .fm-sheet-list-item.is-active {
+            background: rgba(245, 158, 11, 0.15);
+            border-color: rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+        }
+
+        .fm-sheet-list-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #374151;
+            flex-shrink: 0;
+        }
+
+        .dark .fm-sheet-list-icon {
+            background: #27272a;
+            border-color: rgba(255, 255, 255, 0.12);
+            color: #e4e4e7;
+        }
+
+        .fm-sheet-list-item.is-active .fm-sheet-list-icon {
+            border-color: #f59e0b;
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .dark .fm-sheet-list-item.is-active .fm-sheet-list-icon {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+        }
+
+        .fm-sheet-list-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .fm-sheet-list-label {
+            flex: 1 1 auto;
+            min-width: 0;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.3;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .fm-sheet-list-chevron {
+            width: 16px;
+            height: 16px;
+            color: #9ca3af;
+            flex-shrink: 0;
+        }
+
+        .dark .fm-sheet-list-chevron {
+            color: #71717a;
+        }
+
+        .fm-sheet-list-item.is-active .fm-sheet-list-chevron {
+            color: #d97706;
+        }
+
+        .dark .fm-sheet-list-item.is-active .fm-sheet-list-chevron {
+            color: #fbbf24;
+        }
+
+        .fm-sheet-footer {
+            flex-shrink: 0;
+            padding: 14px 20px 0;
+        }
+
+        .fm-sheet-footer.has-items {
+            margin-top: 8px;
+            border-top: 1px solid #f3f4f6;
+        }
+
+        .dark .fm-sheet-footer.has-items {
+            border-top-color: rgba(255, 255, 255, 0.08);
         }
 
         .fm-sheet-logout-form {
-            margin-top: 22px;
+            margin-top: 0;
         }
 
         .fm-sheet-logout-btn {
@@ -426,34 +611,57 @@
 
                     <div class="fm-sheet-divider"></div>
 
-                    {{-- 3-Column Icon Tiles --}}
+                    {{-- Scrollable Navigation Items --}}
                     @if (count($moreItems) > 0)
-                        <div class="fm-sheet-grid">
-                            @foreach ($moreItems as $item)
-                                <a
-                                    href="{{ $item['url'] }}"
-                                    wire:navigate
-                                    x-on:click="moreOpen = false"
-                                    @class(['fm-sheet-tile', 'is-active' => $isTabActive($item)])
-                                >
-                                    <div class="fm-sheet-tile-icon">
-                                        {{ \Filament\Support\generate_icon_html($item['icon']) }}
-                                    </div>
-                                    <span class="fm-sheet-tile-label">{{ $item['label'] }}</span>
-                                </a>
-                            @endforeach
+                        <div class="fm-sheet-body">
+                            @if ($resolvedMoreLayout === 'list')
+                                <div class="fm-sheet-list" style="{{ $columnStyleVars }}">
+                                    @foreach ($moreItems as $item)
+                                        <a
+                                            href="{{ $item['url'] }}"
+                                            wire:navigate
+                                            x-on:click="moreOpen = false"
+                                            @class(['fm-sheet-list-item', 'is-active' => $isTabActive($item)])
+                                        >
+                                            <div class="fm-sheet-list-icon">
+                                                {{ \Filament\Support\generate_icon_html($item['icon']) }}
+                                            </div>
+                                            <span class="fm-sheet-list-label">{{ $item['label'] }}</span>
+                                            {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedChevronRight, attributes: new \Illuminate\View\ComponentAttributeBag(['class' => 'fm-sheet-list-chevron'])) }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="fm-sheet-grid" style="{{ $columnStyleVars }}">
+                                    @foreach ($moreItems as $item)
+                                        <a
+                                            href="{{ $item['url'] }}"
+                                            wire:navigate
+                                            x-on:click="moreOpen = false"
+                                            @class(['fm-sheet-tile', 'is-active' => $isTabActive($item)])
+                                        >
+                                            <div class="fm-sheet-tile-icon">
+                                                {{ \Filament\Support\generate_icon_html($item['icon']) }}
+                                            </div>
+                                            <span class="fm-sheet-tile-label">{{ $item['label'] }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                     @endif
 
-                    {{-- Full-width Log Out Button --}}
+                    {{-- Pinned Full-width Log Out Button --}}
                     @if ($showLogout)
-                        <form method="POST" action="{{ filament()->getLogoutUrl() }}" class="fm-sheet-logout-form">
-                            @csrf
-                            <button type="submit" class="fm-sheet-logout-btn">
-                                {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedPower) }}
-                                <span>Log Out</span>
-                            </button>
-                        </form>
+                        <div @class(['fm-sheet-footer', 'has-items' => count($moreItems) > 0])>
+                            <form method="POST" action="{{ filament()->getLogoutUrl() }}" class="fm-sheet-logout-form">
+                                @csrf
+                                <button type="submit" class="fm-sheet-logout-btn">
+                                    {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedPower) }}
+                                    <span>Log Out</span>
+                                </button>
+                            </form>
+                        </div>
                     @endif
                 </div>
             </div>

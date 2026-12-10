@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use FadilAndrian\FilamentMobileLayout\MobileLayoutPlugin;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -82,5 +84,67 @@ class FilamentMobileLabTest extends TestCase
             ->assertSee('Total')
             ->assertSee('Lihat')
             ->assertSee('Preview');
+    }
+
+    public function test_more_sheet_supports_custom_columns_scrolling_and_list_layout(): void
+    {
+        $this->seed();
+
+        $user = User::where('email', 'admin@example.com')->firstOrFail();
+        $this->actingAs($user);
+        filament()->setCurrentPanel(filament()->getPanel('admin'));
+
+        $defaultPlugin = new MobileLayoutPlugin();
+        $this->assertSame('grid', $defaultPlugin->getMoreSheetLayout());
+        $this->assertSame(['default' => 3], $defaultPlugin->getMoreSheetColumns());
+
+        $customGridPlugin = (new MobileLayoutPlugin())
+            ->moreSheetColumns(['default' => 2, 'sm' => 4, 'md' => 5]);
+        $this->assertSame(['default' => 2, 'sm' => 4, 'md' => 5], $customGridPlugin->getMoreSheetColumns());
+
+        $listPlugin = (new MobileLayoutPlugin())->moreSheetAsList();
+        $this->assertSame('list', $listPlugin->getMoreSheetLayout());
+        $this->assertSame(['default' => 1], $listPlugin->getMoreSheetColumns());
+
+        $listTwoColsPlugin = (new MobileLayoutPlugin())
+            ->moreSheetLayout('list')
+            ->moreSheetColumns(2);
+        $this->assertSame('list', $listTwoColsPlugin->getMoreSheetLayout());
+        $this->assertSame(['default' => 2], $listTwoColsPlugin->getMoreSheetColumns());
+
+        $manyMoreItems = collect(range(1, 14))->map(fn (int $i): array => [
+            'label' => "Extra Menu {$i}",
+            'url' => "/admin/extra-{$i}",
+            'icon' => Heroicon::OutlinedFolder,
+            'active' => $i === 1,
+        ])->all();
+
+        $gridHtml = view('filament-mobile-layout::bottom-nav', [
+            'bottomTabs' => [],
+            'moreItems' => $manyMoreItems,
+            'moreColumns' => $customGridPlugin->getMoreSheetColumns(),
+            'moreLayout' => $customGridPlugin->getMoreSheetLayout(),
+        ])->render();
+
+        $this->assertStringContainsString('fm-sheet-body', $gridHtml);
+        $this->assertStringContainsString('fm-sheet-footer', $gridHtml);
+        $this->assertStringContainsString('fm-sheet-grid', $gridHtml);
+        $this->assertStringContainsString('--fm-more-columns: 2; --fm-more-columns-sm: 4; --fm-more-columns-md: 5;', $gridHtml);
+        $this->assertStringContainsString('fm-sheet-tile', $gridHtml);
+        $this->assertStringContainsString('Extra Menu 14', $gridHtml);
+
+        $listHtml = view('filament-mobile-layout::bottom-nav', [
+            'bottomTabs' => [],
+            'moreItems' => $manyMoreItems,
+            'moreColumns' => $listTwoColsPlugin->getMoreSheetColumns(),
+            'moreLayout' => $listTwoColsPlugin->getMoreSheetLayout(),
+        ])->render();
+
+        $this->assertStringContainsString('fm-sheet-body', $listHtml);
+        $this->assertStringContainsString('fm-sheet-list', $listHtml);
+        $this->assertStringContainsString('--fm-more-columns: 2;', $listHtml);
+        $this->assertStringContainsString('fm-sheet-list-item', $listHtml);
+        $this->assertStringContainsString('fm-sheet-list-chevron', $listHtml);
+        $this->assertStringContainsString('Extra Menu 14', $listHtml);
     }
 }
