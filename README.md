@@ -1,58 +1,81 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Filament Mobile
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Filament v5 Mobile Responsive Lab & demo application showcasing the [`fadilandrian/filament-mobile-layout`](packages/fadilandrian/filament-mobile-layout/README.md) plugin.
 
-## About Laravel
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/fadilandrian/filament-mobile-layout.svg?style=flat-square)](https://packagist.org/packages/fadilandrian/filament-mobile-layout)
+[![Total Downloads](https://img.shields.io/packagist/dt/fadilandrian/filament-mobile-layout.svg?style=flat-square)](https://packagist.org/packages/fadilandrian/filament-mobile-layout)
+[![License: MIT](https://img.shields.io/packagist/l/fadilandrian/filament-mobile-layout.svg?style=flat-square)](packages/fadilandrian/filament-mobile-layout/LICENSE)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## About
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+This repository contains:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **`packages/fadilandrian/filament-mobile-layout`** — Standalone zero-build-step Filament v5 plugin adding a mobile bottom navigation bar (`< 1024px`), a "More" bottom sheet synced with panel navigation, and automatic compact mobile card tables.
+- **Filament v5 Mobile Lab** — Sample Laravel 13 + Filament v5 application (`Orders`, `Products`, `Customers`, `Categories`, `MobileLab`, and dashboard widgets) used to test and preview mobile layouts.
 
-## Learning Laravel
+## Installing the Plugin in Your Project
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+The plugin is published on Packagist as [`fadilandrian/filament-mobile-layout`](https://packagist.org/packages/fadilandrian/filament-mobile-layout).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Requirements
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- PHP `^8.3`
+- Filament `^5.0`
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 1. Install via Composer
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer require fadilandrian/filament-mobile-layout
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Register in Your Panel Provider
 
-## Contributing
+Add `MobileLayoutPlugin` to your Filament panel (for example `app/Providers/Filament/AdminPanelProvider.php`):
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```php
+use FadilAndrian\FilamentMobileLayout\MobileLayoutPlugin;
+use Filament\Panel;
 
-## Code of Conduct
+public function panel(Panel $panel): Panel
+{
+    return $panel
+        // ...
+        ->plugin(
+            MobileLayoutPlugin::make()
+                ->fromNavigation(4),
+        );
+}
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 3. Optional: Publish Views
 
-## Security Vulnerabilities
+```bash
+php artisan vendor:publish --tag=filament-mobile-layout-views
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+For full plugin options (`bottomNavItems`, `moreSheetItems`, `mobileTitle()`, `mobileSubtitle()`, `mobileBadge()`, `compactOnMobile()`, etc.), see the [package documentation](packages/fadilandrian/filament-mobile-layout/README.md).
+
+## Running the Mobile Lab Locally
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+```
+
+Then open `/admin` and sign in with the seeded demo account:
+
+- **Email:** `admin@example.com`
+- **Password:** `password`
+
+Run the test suite:
+
+```bash
+php artisan test
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The `fadilandrian/filament-mobile-layout` package is open-sourced under the [MIT license](packages/fadilandrian/filament-mobile-layout/LICENSE).
