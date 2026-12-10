@@ -59,6 +59,16 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
                     $this->stackedOnMobile($enabled);
                 }
 
+                if ($enabled) {
+                    $table = $this;
+
+                    $this->extraAttributes(static function () use ($table): array {
+                        FilamentMobileLayoutServiceProvider::groupOverflowRecordActionsForMobile($table);
+
+                        return [];
+                    }, merge: true);
+                }
+
                 return $this->recordClasses($enabled ? 'fm-mobile-card' : null);
             });
         }
@@ -102,8 +112,12 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
 
     protected function registerMobileActionOverflowHook(): void
     {
+        if (! defined(TablesRenderHook::class . '::CONTENT_BEFORE')) {
+            return;
+        }
+
         FilamentView::registerRenderHook(
-            TablesRenderHook::CONTENT_BEFORE,
+            constant(TablesRenderHook::class . '::CONTENT_BEFORE'),
             function (?Table $table = null): string {
                 if ($table !== null) {
                     static::groupOverflowRecordActionsForMobile($table);

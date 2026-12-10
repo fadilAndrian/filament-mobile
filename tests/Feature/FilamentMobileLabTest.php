@@ -225,5 +225,20 @@ class FilamentMobileLabTest extends TestCase
 
         FilamentMobileLayoutServiceProvider::groupOverflowRecordActionsForMobile($optedOutTable);
         $this->assertCount(3, $optedOutTable->getRecordActions());
+
+        // Verify extraAttributes evaluation triggers overflow grouping even without CONTENT_BEFORE hook
+        $lazyTable = Table::make($livewire)
+            ->columns([
+                TextColumn::make('name'),
+            ])
+            ->recordActions([
+                Action::make('view'),
+                Action::make('edit'),
+                Action::make('delete'),
+            ]);
+
+        $lazyTable->getExtraAttributes();
+        $this->assertCount(4, $lazyTable->getRecordActions());
+        $this->assertInstanceOf(ActionGroup::class, $lazyTable->getRecordActions()[3]);
     }
 }
