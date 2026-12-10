@@ -10,7 +10,7 @@ A Filament v5 Mobile Responsive Lab & demo application showcasing the [`fadiland
 
 This repository contains:
 
-- **`packages/fadilandrian/filament-mobile-layout`** — Standalone zero-build-step Filament v5 plugin adding a mobile bottom navigation bar (`< 1024px`), a "More" bottom sheet synced with panel navigation, and automatic compact mobile card tables.
+- **`packages/fadilandrian/filament-mobile-layout`** — Standalone zero-build-step Filament v4 & v5 plugin adding a mobile bottom navigation bar (`< 1024px`), a "More" bottom sheet synced with panel navigation, and automatic compact mobile card tables.
 - **Filament v5 Mobile Lab** — Sample Laravel 13 + Filament v5 application (`Orders`, `Products`, `Customers`, `Categories`, `MobileLab`, and dashboard widgets) used to test and preview mobile layouts.
 
 ## Installing the Plugin in Your Project
@@ -19,8 +19,8 @@ The plugin is published on Packagist as [`fadilandrian/filament-mobile-layout`](
 
 ### Requirements
 
-- PHP `^8.3`
-- Filament `^5.0`
+- PHP `^8.2`
+- Filament `^4.0` or `^5.0`
 
 ### 1. Install via Composer
 

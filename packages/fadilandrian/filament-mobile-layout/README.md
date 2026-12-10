@@ -4,7 +4,7 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/fadilandrian/filament-mobile-layout.svg?style=flat-square)](https://packagist.org/packages/fadilandrian/filament-mobile-layout)
 [![License: MIT](https://img.shields.io/packagist/l/fadilandrian/filament-mobile-layout.svg?style=flat-square)](LICENSE)
 
-A zero-build-step Filament v5 plugin providing:
+A zero-build-step Filament v4 & v5 plugin providing:
 
 - **Mobile Bottom Navigation Bar (`< 1024px`)** with safe-area support and SPA (`wire:navigate`) support
 - **"More" Bottom Sheet** featuring user avatar, name, email, a 3-column icon grid auto-synced from the remaining available panel navigation items (+ Profile), and a Log Out button
@@ -12,8 +12,8 @@ A zero-build-step Filament v5 plugin providing:
 
 ## Requirements
 
-- PHP `^8.3`
-- Filament `^5.0`
+- PHP `^8.2`
+- Filament `^4.0` or `^5.0`
 
 ## Installation
 
