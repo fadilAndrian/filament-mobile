@@ -3,7 +3,10 @@
     'moreItems' => [],
     'hideMobileSidebarToggle' => true,
     'showLogout' => true,
+    'allowMoreLayoutToggle' => true,
     'moreColumns' => null,
+    'moreGridColumns' => null,
+    'moreListColumns' => null,
     'moreLayout' => 'grid',
 ])
 
@@ -21,29 +24,33 @@
         ->implode('') ?: 'AD';
 
     $resolvedMoreLayout = strtolower(trim((string) $moreLayout)) === 'list' ? 'list' : 'grid';
-    $defaultColumns = $resolvedMoreLayout === 'list' ? 1 : 3;
 
-    if (is_int($moreColumns)) {
-        $resolvedMoreColumns = ['default' => max(1, $moreColumns)];
-    } elseif (is_array($moreColumns)) {
-        $resolvedMoreColumns = [
-            'default' => max(1, (int) ($moreColumns['default'] ?? $defaultColumns)),
-        ];
+    $buildColumnStyleVars = static function (mixed $columns, int $defaultCount): string {
+        if (is_int($columns)) {
+            $resolved = ['default' => max(1, $columns)];
+        } elseif (is_array($columns)) {
+            $resolved = [
+                'default' => max(1, (int) ($columns['default'] ?? $defaultCount)),
+            ];
 
-        foreach (['sm', 'md'] as $breakpoint) {
-            if (isset($moreColumns[$breakpoint])) {
-                $resolvedMoreColumns[$breakpoint] = max(1, (int) $moreColumns[$breakpoint]);
+            foreach (['sm', 'md'] as $breakpoint) {
+                if (isset($columns[$breakpoint])) {
+                    $resolved[$breakpoint] = max(1, (int) $columns[$breakpoint]);
+                }
             }
+        } else {
+            $resolved = ['default' => $defaultCount];
         }
-    } else {
-        $resolvedMoreColumns = ['default' => $defaultColumns];
-    }
 
-    $columnStyleVars = collect([
-        '--fm-more-columns: ' . $resolvedMoreColumns['default'],
-        isset($resolvedMoreColumns['sm']) ? '--fm-more-columns-sm: ' . $resolvedMoreColumns['sm'] : null,
-        isset($resolvedMoreColumns['md']) ? '--fm-more-columns-md: ' . $resolvedMoreColumns['md'] : null,
-    ])->filter()->implode('; ') . ';';
+        return collect([
+            '--fm-more-columns: ' . $resolved['default'],
+            isset($resolved['sm']) ? '--fm-more-columns-sm: ' . $resolved['sm'] : null,
+            isset($resolved['md']) ? '--fm-more-columns-md: ' . $resolved['md'] : null,
+        ])->filter()->implode('; ') . ';';
+    };
+
+    $gridColumnStyleVars = $buildColumnStyleVars($moreGridColumns ?? $moreColumns, 3);
+    $listColumnStyleVars = $buildColumnStyleVars($moreListColumns ?? $moreColumns, 1);
 
     $isTabActive = static function (array $item): bool {
         if (array_key_exists('active', $item)) {
@@ -93,7 +100,7 @@
             bottom: 0;
             left: 0;
             right: 0;
-            z-index: 40;
+            z-index: 25;
             background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
@@ -160,7 +167,7 @@
         .fm-sheet-backdrop {
             position: fixed;
             inset: 0;
-            z-index: 50;
+            z-index: 45;
             background: rgba(15, 23, 42, 0.45);
             backdrop-filter: blur(2px);
             -webkit-backdrop-filter: blur(2px);
@@ -212,11 +219,19 @@
             flex-shrink: 0;
         }
 
+        .fm-sheet-user-meta {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
         .fm-sheet-user-name {
             font-size: 16px;
             font-weight: 600;
             color: #111827;
             line-height: 1.3;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .dark .fm-sheet-user-name {
@@ -228,10 +243,65 @@
             color: #6b7280;
             line-height: 1.35;
             margin-top: 1px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .dark .fm-sheet-user-email {
             color: #a1a1aa;
+        }
+
+        .fm-layout-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 3px;
+            border-radius: 10px;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            flex-shrink: 0;
+        }
+
+        .dark .fm-layout-switch {
+            background: #27272a;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .fm-layout-switch-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            color: #6b7280;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .dark .fm-layout-switch-btn {
+            color: #a1a1aa;
+        }
+
+        .fm-layout-switch-btn.is-active {
+            background: #ffffff;
+            color: #d97706;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .dark .fm-layout-switch-btn.is-active {
+            background: #18181b;
+            color: #fbbf24;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+
+        .fm-layout-switch-btn svg {
+            width: 16px;
+            height: 16px;
         }
 
         .fm-sheet-divider {
@@ -540,7 +610,26 @@
     </style>
 
     <div
-        x-data="{ moreOpen: false }"
+        x-data="{
+            moreOpen: false,
+            moreLayout: @js($resolvedMoreLayout),
+            init() {
+                @if ($allowMoreLayoutToggle)
+                    try {
+                        const saved = window.localStorage.getItem('fm-more-layout');
+                        if (saved === 'grid' || saved === 'list') {
+                            this.moreLayout = saved;
+                        }
+                    } catch (e) {}
+                @endif
+            },
+            setMoreLayout(layout) {
+                this.moreLayout = layout;
+                try {
+                    window.localStorage.setItem('fm-more-layout', layout);
+                } catch (e) {}
+            },
+        }"
         x-on:keydown.escape.window="moreOpen = false"
         x-on:livewire:navigating.window="moreOpen = false"
         class="fm-mobile-nav-root"
@@ -600,13 +689,40 @@
                     x-transition:leave-end="fm-slide-start"
                     class="fm-sheet-panel"
                 >
-                    {{-- Header: Avatar + User Name & Email --}}
+                    {{-- Header: Avatar + User Name & Email + Grid/List Switch --}}
                     <div class="fm-sheet-header">
                         <div class="fm-sheet-avatar">{{ $initials }}</div>
-                        <div style="min-width: 0;">
+                        <div class="fm-sheet-user-meta">
                             <div class="fm-sheet-user-name">{{ $userName }}</div>
                             <div class="fm-sheet-user-email">{{ $userEmail }}</div>
                         </div>
+
+                        @if ($allowMoreLayoutToggle && count($moreItems) > 0)
+                            <div class="fm-layout-switch" role="group" aria-label="More menu layout">
+                                <button
+                                    type="button"
+                                    x-on:click="setMoreLayout('grid')"
+                                    x-bind:class="{ 'is-active': moreLayout === 'grid' }"
+                                    x-bind:aria-pressed="moreLayout === 'grid'"
+                                    class="fm-layout-switch-btn"
+                                    title="Grid view"
+                                    aria-label="Grid view"
+                                >
+                                    {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedSquares2x2) }}
+                                </button>
+                                <button
+                                    type="button"
+                                    x-on:click="setMoreLayout('list')"
+                                    x-bind:class="{ 'is-active': moreLayout === 'list' }"
+                                    x-bind:aria-pressed="moreLayout === 'list'"
+                                    class="fm-layout-switch-btn"
+                                    title="List view"
+                                    aria-label="List view"
+                                >
+                                    {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedListBullet) }}
+                                </button>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="fm-sheet-divider"></div>
@@ -614,8 +730,34 @@
                     {{-- Scrollable Navigation Items --}}
                     @if (count($moreItems) > 0)
                         <div class="fm-sheet-body">
-                            @if ($resolvedMoreLayout === 'list')
-                                <div class="fm-sheet-list" style="{{ $columnStyleVars }}">
+                            @if ($allowMoreLayoutToggle || $resolvedMoreLayout === 'grid')
+                                <div
+                                    x-show="moreLayout === 'grid'"
+                                    class="fm-sheet-grid"
+                                    style="{{ $gridColumnStyleVars }}"
+                                >
+                                    @foreach ($moreItems as $item)
+                                        <a
+                                            href="{{ $item['url'] }}"
+                                            wire:navigate
+                                            x-on:click="moreOpen = false"
+                                            @class(['fm-sheet-tile', 'is-active' => $isTabActive($item)])
+                                        >
+                                            <div class="fm-sheet-tile-icon">
+                                                {{ \Filament\Support\generate_icon_html($item['icon']) }}
+                                            </div>
+                                            <span class="fm-sheet-tile-label">{{ $item['label'] }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            @if ($allowMoreLayoutToggle || $resolvedMoreLayout === 'list')
+                                <div
+                                    x-show="moreLayout === 'list'"
+                                    class="fm-sheet-list"
+                                    style="{{ $listColumnStyleVars }}"
+                                >
                                     @foreach ($moreItems as $item)
                                         <a
                                             href="{{ $item['url'] }}"
@@ -628,22 +770,6 @@
                                             </div>
                                             <span class="fm-sheet-list-label">{{ $item['label'] }}</span>
                                             {{ \Filament\Support\generate_icon_html(Heroicon::OutlinedChevronRight, attributes: new \Illuminate\View\ComponentAttributeBag(['class' => 'fm-sheet-list-chevron'])) }}
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @else
-                                <div class="fm-sheet-grid" style="{{ $columnStyleVars }}">
-                                    @foreach ($moreItems as $item)
-                                        <a
-                                            href="{{ $item['url'] }}"
-                                            wire:navigate
-                                            x-on:click="moreOpen = false"
-                                            @class(['fm-sheet-tile', 'is-active' => $isTabActive($item)])
-                                        >
-                                            <div class="fm-sheet-tile-icon">
-                                                {{ \Filament\Support\generate_icon_html($item['icon']) }}
-                                            </div>
-                                            <span class="fm-sheet-tile-label">{{ $item['label'] }}</span>
                                         </a>
                                     @endforeach
                                 </div>

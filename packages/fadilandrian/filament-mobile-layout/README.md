@@ -7,7 +7,7 @@
 A zero-build-step Filament v4 & v5 plugin providing:
 
 - **Mobile Bottom Navigation Bar (`< 1024px`)** with safe-area support and SPA (`wire:navigate`) support
-- **"More" Bottom Sheet** featuring a pinned user header, a scrollable menu area (icon grid or compact list with configurable columns) auto-synced from the remaining available panel navigation items (+ Profile), and a pinned Log Out button
+- **"More" Bottom Sheet** featuring a pinned user header with a built-in Grid/List view switch (persisted in `localStorage`), a scrollable menu area (icon grid or compact list with configurable columns) auto-synced from the remaining available panel navigation items (+ Profile), and a pinned Log Out button
 - **Automatic Compact Mobile Card Tables** for **all** Filament tables via `Table::configureUsing(...)` — keeping standard Filament tables on desktop (`>= 1024px`) and transforming into clean cards below `1024px` (`1` column on `< 640px`, `2` columns on `640px–1023px`) while preserving `TextColumn::make()`, `visibleFrom()`, sorting, selection checkboxes, and action buttons
 
 ## Requirements
@@ -73,6 +73,7 @@ MobileLayoutPlugin::make()
     ->moreSheetLayout('grid')       // 'grid' (default) or 'list'
     ->moreSheetAsList()             // Shorthand for ->moreSheetLayout('list')
     ->moreSheetColumns(3)           // e.g. 4 or ['default' => 2, 'sm' => 4]
+    ->withoutMoreLayoutToggle()     // Hide the Grid/List switch button in the More header
 
     // Visibility & layout toggles
     ->withoutBottomNav()            // Disable bottom navigation bar & More sheet
@@ -143,6 +144,7 @@ $table->columns([
 | `hideMobileSidebarToggle()` | `bool $condition = true` | `true` | Hides Filament's sidebar & mobile drawer toggle below `1024px`. |
 | `withoutProfileInMore()` | `bool $condition = true` | `false` | Excludes the auto-appended Profile item from the "More" sheet. |
 | `withoutLogoutInMore()` | `bool $condition = true` | `false` | Hides the Log Out form button from the "More" sheet footer. |
+| `withoutMoreLayoutToggle()` | `bool $condition = true` | `false` | Hides the user Grid/List layout toggle switch in the "More" sheet header and locks the configured layout. |
 
 ### Custom Item Array Schema
 
@@ -161,13 +163,14 @@ Each item passed to `bottomNavItems()` or `moreSheetItems()` supports:
 ### Responsive Breakpoints & "More" Sheet Scroll Behavior
 
 - **`< 1024px` (`max-width: 1023px`):**
-  - Displays `.fm-mobile-nav-root` and adds `padding-bottom: 5.5rem` to `.fi-main` so page content clears the fixed bottom bar.
+  - Displays `.fm-mobile-nav-root` (`.fm-bottom-bar` at `z-index: 25`, staying below Filament sidebars at `z-30` and modals/slide-overs at `z-40`/`z-50`) and adds `padding-bottom: 5.5rem` to `.fi-main` so page content clears the fixed bottom bar.
   - Transforms tables containing `tr.fm-mobile-card` into mobile card grids (`1` column at `< 640px`, `2` columns at `640px–1023px`), hiding `visibleFrom('lg' | 'xl' | '2xl')` columns and respecting `sm:fi-visible`, `md:fi-visible`, `sm:fi-hidden`, and `md:fi-hidden`.
 - **`>= 1024px` (`min-width: 1024px`):**
   - Hides `.fm-mobile-nav-root` completely and keeps Filament's standard desktop table and sidebar layout intact.
 - **"More" Bottom Sheet Structure:**
   - `.fm-sheet-panel` uses a flex column bounded to `max-height: 82dvh` (with `82vh` fallback).
-  - `.fm-sheet-header` (user avatar, name, email) and `.fm-sheet-footer` (Log Out button) remain pinned while `.fm-sheet-body` scrolls vertically (`overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;`).
+  - `.fm-sheet-header` (user avatar, name, email, and `.fm-layout-switch` Grid/List toggle) and `.fm-sheet-footer` (Log Out button) remain pinned while `.fm-sheet-body` scrolls vertically (`overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;`).
+  - User switch preference is persisted under `localStorage` key `fm-more-layout` unless disabled via `withoutMoreLayoutToggle()`.
   - Column counts are driven via inline CSS custom properties (`--fm-more-columns`, `--fm-more-columns-sm`, `--fm-more-columns-md`) on `.fm-sheet-grid` / `.fm-sheet-list`.
 
 ### Upgrading with Published Views

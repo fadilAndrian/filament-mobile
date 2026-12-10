@@ -97,14 +97,17 @@ class FilamentMobileLabTest extends TestCase
         $defaultPlugin = new MobileLayoutPlugin();
         $this->assertSame('grid', $defaultPlugin->getMoreSheetLayout());
         $this->assertSame(['default' => 3], $defaultPlugin->getMoreSheetColumns());
+        $this->assertSame(['default' => 1], $defaultPlugin->getMoreSheetColumns('list'));
+        $this->assertTrue($defaultPlugin->shouldAllowMoreLayoutToggle());
 
         $customGridPlugin = (new MobileLayoutPlugin())
             ->moreSheetColumns(['default' => 2, 'sm' => 4, 'md' => 5]);
         $this->assertSame(['default' => 2, 'sm' => 4, 'md' => 5], $customGridPlugin->getMoreSheetColumns());
 
-        $listPlugin = (new MobileLayoutPlugin())->moreSheetAsList();
+        $listPlugin = (new MobileLayoutPlugin())->moreSheetAsList()->withoutMoreLayoutToggle();
         $this->assertSame('list', $listPlugin->getMoreSheetLayout());
         $this->assertSame(['default' => 1], $listPlugin->getMoreSheetColumns());
+        $this->assertFalse($listPlugin->shouldAllowMoreLayoutToggle());
 
         $listTwoColsPlugin = (new MobileLayoutPlugin())
             ->moreSheetLayout('list')
@@ -122,11 +125,16 @@ class FilamentMobileLabTest extends TestCase
         $gridHtml = view('filament-mobile-layout::bottom-nav', [
             'bottomTabs' => [],
             'moreItems' => $manyMoreItems,
-            'moreColumns' => $customGridPlugin->getMoreSheetColumns(),
+            'allowMoreLayoutToggle' => $customGridPlugin->shouldAllowMoreLayoutToggle(),
+            'moreGridColumns' => $customGridPlugin->getMoreSheetColumns('grid'),
+            'moreListColumns' => $customGridPlugin->getMoreSheetColumns('list'),
             'moreLayout' => $customGridPlugin->getMoreSheetLayout(),
         ])->render();
 
         $this->assertStringContainsString('fm-sheet-body', $gridHtml);
+        $this->assertStringContainsString('z-index: 25;', $gridHtml);
+        $this->assertStringContainsString('fm-layout-switch', $gridHtml);
+        $this->assertStringContainsString('fm-more-layout', $gridHtml);
         $this->assertStringContainsString('fm-sheet-footer', $gridHtml);
         $this->assertStringContainsString('fm-sheet-grid', $gridHtml);
         $this->assertStringContainsString('--fm-more-columns: 2; --fm-more-columns-sm: 4; --fm-more-columns-md: 5;', $gridHtml);
@@ -136,11 +144,15 @@ class FilamentMobileLabTest extends TestCase
         $listHtml = view('filament-mobile-layout::bottom-nav', [
             'bottomTabs' => [],
             'moreItems' => $manyMoreItems,
-            'moreColumns' => $listTwoColsPlugin->getMoreSheetColumns(),
+            'allowMoreLayoutToggle' => false,
+            'moreGridColumns' => $listTwoColsPlugin->getMoreSheetColumns('grid'),
+            'moreListColumns' => $listTwoColsPlugin->getMoreSheetColumns('list'),
             'moreLayout' => $listTwoColsPlugin->getMoreSheetLayout(),
         ])->render();
 
         $this->assertStringContainsString('fm-sheet-body', $listHtml);
+        $this->assertStringNotContainsString('class="fm-layout-switch"', $listHtml);
+        $this->assertStringNotContainsString('class="fm-sheet-tile"', $listHtml);
         $this->assertStringContainsString('fm-sheet-list', $listHtml);
         $this->assertStringContainsString('--fm-more-columns: 2;', $listHtml);
         $this->assertStringContainsString('fm-sheet-list-item', $listHtml);

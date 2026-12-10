@@ -46,6 +46,8 @@ class MobileLayoutPlugin implements Plugin
 
     protected bool $includeLogoutInMore = true;
 
+    protected bool $allowMoreLayoutToggle = true;
+
     protected int $maxAutoBottomNavItems = 4;
 
     public static function make(): static
@@ -159,6 +161,13 @@ class MobileLayoutPlugin implements Plugin
         return $this;
     }
 
+    public function withoutMoreLayoutToggle(bool $condition = true): static
+    {
+        $this->allowMoreLayoutToggle = ! $condition;
+
+        return $this;
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -254,6 +263,11 @@ class MobileLayoutPlugin implements Plugin
         return $this->includeLogoutInMore;
     }
 
+    public function shouldAllowMoreLayoutToggle(): bool
+    {
+        return $this->allowMoreLayoutToggle;
+    }
+
     public function getMoreSheetLayout(): string
     {
         $layout = $this->moreSheetLayout instanceof Closure
@@ -271,13 +285,14 @@ class MobileLayoutPlugin implements Plugin
     /**
      * @return array{default: int, sm?: int, md?: int}
      */
-    public function getMoreSheetColumns(): array
+    public function getMoreSheetColumns(?string $layout = null): array
     {
         $columns = $this->moreSheetColumns instanceof Closure
             ? ($this->moreSheetColumns)()
             : $this->moreSheetColumns;
 
-        $defaultCount = $this->getMoreSheetLayout() === 'list' ? 1 : 3;
+        $resolvedLayout = $layout ?? $this->getMoreSheetLayout();
+        $defaultCount = $resolvedLayout === 'list' ? 1 : 3;
 
         if ($columns === null) {
             return ['default' => $defaultCount];
@@ -423,7 +438,10 @@ class MobileLayoutPlugin implements Plugin
                     'moreItems' => $this->getMoreSheetItems(),
                     'hideMobileSidebarToggle' => $this->shouldHideMobileSidebarToggle(),
                     'showLogout' => $this->shouldIncludeLogoutInMore(),
+                    'allowMoreLayoutToggle' => $this->shouldAllowMoreLayoutToggle(),
                     'moreColumns' => $this->getMoreSheetColumns(),
+                    'moreGridColumns' => $this->getMoreSheetColumns('grid'),
+                    'moreListColumns' => $this->getMoreSheetColumns('list'),
                     'moreLayout' => $this->getMoreSheetLayout(),
                 ])
                 : '',
