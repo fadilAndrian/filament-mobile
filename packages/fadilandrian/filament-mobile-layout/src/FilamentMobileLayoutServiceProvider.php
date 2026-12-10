@@ -163,48 +163,101 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
             return;
         }
 
-        $ungroupedActions = array_values(array_filter(
-            $actions,
-            static fn (Action | ActionGroup $action): bool => ! ($action instanceof ActionGroup),
-        ));
+        $flattened = [];
+        $hasGroup = false;
 
-        if (count($ungroupedActions) <= 2) {
+        foreach ($actions as $action) {
+            if ($action instanceof ActionGroup) {
+                $hasGroup = true;
+
+                foreach (static::flattenActionGroup($action) as $groupedAction) {
+                    $flattened[] = [
+                        'action' => $groupedAction,
+                        'fromGroup' => true,
+                    ];
+                }
+            } else {
+                $flattened[] = [
+                    'action' => $action,
+                    'fromGroup' => false,
+                ];
+            }
+        }
+
+        if (! $hasGroup && count($flattened) <= 2) {
             return;
         }
 
         $updatedActions = [];
         $mobileOverflowItems = [];
-        $ungroupedIndex = 0;
+        $directActionKeys = [];
 
+        foreach (array_slice($flattened, 0, 2) as $entry) {
+            $directActionKeys[spl_object_id($entry['action'])] = true;
+        }
+
+        // Preserve original desktop structure (hiding desktop-only overflow/groups below 1024px)
         foreach ($actions as $action) {
             if ($action instanceof ActionGroup) {
-                foreach ($action->getActions() as $groupedAction) {
-                    $mobileOverflowItems[] = static::cloneActionForMobileDropdown($groupedAction);
-                }
-
                 $action->extraDropdownAttributes(['class' => 'fm-mobile-overflow-action'], merge: true);
                 $updatedActions[] = $action;
 
                 continue;
             }
 
-            if ($ungroupedIndex < 2) {
-                $updatedActions[] = $action;
-            } else {
-                $mobileOverflowItems[] = static::cloneActionForMobileDropdown($action);
+            if (! isset($directActionKeys[spl_object_id($action)])) {
                 $action->extraAttributes(['class' => 'fm-mobile-overflow-action'], merge: true);
-                $updatedActions[] = $action;
             }
 
-            $ungroupedIndex++;
+            $updatedActions[] = $action;
+        }
+
+        // Promote top 2 actions extracted from desktop ActionGroups for mobile direct display
+        foreach (array_slice($flattened, 0, 2) as $entry) {
+            if (! $entry['fromGroup']) {
+                continue;
+            }
+
+            $updatedActions[] = static::cloneActionForMobileDirect($entry['action']);
+        }
+
+        // Group 3rd+ actions into a mobile-only ActionGroup in the top-right corner
+        foreach (array_slice($flattened, 2) as $entry) {
+            $mobileOverflowItems[] = static::cloneActionForMobileDropdown($entry['action']);
         }
 
         if ($mobileOverflowItems !== []) {
             $updatedActions[] = ActionGroup::make($mobileOverflowItems)
                 ->extraDropdownAttributes(['class' => 'fm-mobile-more-action'], merge: true);
-
-            $table->recordActions($updatedActions);
         }
+
+        $table->recordActions($updatedActions);
+    }
+
+    /**
+     * @return array<int, Action>
+     */
+    protected static function flattenActionGroup(ActionGroup $group): array
+    {
+        $items = [];
+
+        foreach ($group->getActions() as $action) {
+            if ($action instanceof ActionGroup) {
+                array_push($items, ...static::flattenActionGroup($action));
+            } else {
+                $items[] = $action;
+            }
+        }
+
+        return $items;
+    }
+
+    protected static function cloneActionForMobileDirect(Action $action): Action
+    {
+        return $action
+            ->getClone()
+            ->group(null)
+            ->extraAttributes(['class' => 'fm-mobile-direct-action'], merge: true);
     }
 
     protected static function cloneActionForMobileDropdown(Action | ActionGroup $action): Action | ActionGroup
@@ -212,7 +265,7 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
         $clone = $action->getClone();
 
         if ($clone instanceof Action) {
-            $clone->grouped();
+            $clone->group(null)->grouped();
         }
 
         return $clone;

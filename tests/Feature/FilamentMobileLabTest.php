@@ -171,8 +171,11 @@ class FilamentMobileLabTest extends TestCase
         $stylesHtml = view('filament-mobile-layout::styles')->render();
 
         $this->assertStringContainsString('left: 0.875rem !important;', $stylesHtml);
+        $this->assertStringContainsString('padding-left: 2rem !important;', $stylesHtml);
         $this->assertStringContainsString('top: 0.625rem !important;', $stylesHtml);
         $this->assertStringContainsString('right: 0.625rem !important;', $stylesHtml);
+        $this->assertStringContainsString('.fi-dropdown-list:has(> .fi-btn)', $stylesHtml);
+        $this->assertStringContainsString('.fm-mobile-direct-action', $stylesHtml);
         $this->assertStringContainsString('.fm-mobile-overflow-action', $stylesHtml);
         $this->assertStringContainsString('.fm-mobile-more-action', $stylesHtml);
 
@@ -240,5 +243,56 @@ class FilamentMobileLabTest extends TestCase
         $lazyTable->getExtraAttributes();
         $this->assertCount(4, $lazyTable->getRecordActions());
         $this->assertInstanceOf(ActionGroup::class, $lazyTable->getRecordActions()[3]);
+
+        // Desktop all-in-ActionGroup (4 actions) -> top 2 direct + remaining 2 in mobile ActionGroup
+        $groupedAllTable = Table::make($livewire)
+            ->columns([
+                TextColumn::make('name'),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    Action::make('lihat')->button(),
+                    Action::make('preview')->button(),
+                    Action::make('edit')->button(),
+                    Action::make('delete'),
+                ]),
+            ]);
+
+        $groupedAllTable->getExtraAttributes();
+        $groupedActions = $groupedAllTable->getRecordActions();
+        $this->assertCount(4, $groupedActions);
+        $this->assertInstanceOf(ActionGroup::class, $groupedActions[0]);
+        $this->assertSame('fm-mobile-overflow-action', $groupedActions[0]->getExtraDropdownAttributes()['class'] ?? null);
+        $this->assertSame('lihat', $groupedActions[1]->getName());
+        $this->assertSame('fm-mobile-direct-action', $groupedActions[1]->getExtraAttributes()['class'] ?? null);
+        $this->assertSame(Action::BUTTON_VIEW, $groupedActions[1]->getView());
+        $this->assertSame('preview', $groupedActions[2]->getName());
+        $this->assertSame('fm-mobile-direct-action', $groupedActions[2]->getExtraAttributes()['class'] ?? null);
+        $this->assertInstanceOf(ActionGroup::class, $groupedActions[3]);
+        $this->assertSame('fm-mobile-more-action', $groupedActions[3]->getExtraDropdownAttributes()['class'] ?? null);
+        $this->assertSame(['edit', 'delete'], array_map(
+            static fn (Action | ActionGroup $action): string => $action->getName(),
+            $groupedActions[3]->getActions(),
+        ));
+        $this->assertSame(Action::GROUPED_VIEW, $groupedActions[3]->getActions()[0]->getView());
+
+        // Desktop all-in-ActionGroup (only 2 actions) -> top 2 direct, no empty More ActionGroup
+        $groupedTwoTable = Table::make($livewire)
+            ->columns([
+                TextColumn::make('name'),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    Action::make('lihat')->button(),
+                    Action::make('preview')->button(),
+                ]),
+            ]);
+
+        $groupedTwoTable->getExtraAttributes();
+        $groupedTwoActions = $groupedTwoTable->getRecordActions();
+        $this->assertCount(3, $groupedTwoActions);
+        $this->assertInstanceOf(ActionGroup::class, $groupedTwoActions[0]);
+        $this->assertSame('lihat', $groupedTwoActions[1]->getName());
+        $this->assertSame('preview', $groupedTwoActions[2]->getName());
     }
 }

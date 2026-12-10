@@ -1,5 +1,18 @@
 <style>
+    .fi-dropdown-list:has(> .fi-btn) {
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+        padding: 0.375rem;
+    }
+
+    .fi-dropdown-list > .fi-btn {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
     @media (min-width: 1024px) {
+        .fm-mobile-direct-action,
         .fm-mobile-more-action {
             display: none !important;
         }
@@ -58,7 +71,7 @@
 
         .fi-ta-table > tbody > tr.fm-mobile-card > .fi-ta-selection-cell {
             position: absolute !important;
-            top: 0.875rem !important;
+            top: 1.125rem !important;
             left: 0.875rem !important;
             right: auto !important;
             width: auto !important;
@@ -70,29 +83,10 @@
             margin: 0 !important;
         }
 
-        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell) > .fm-slot-title,
-        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell) > .fm-slot-subtitle {
-            padding-left: 2rem !important;
-        }
-
-        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell):not(:has(> .fm-slot-title, > .fm-slot-subtitle)) > .fi-ta-cell:not(.fi-ta-selection-cell):first-of-type,
-        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell):not(:has(> .fm-slot-title, > .fm-slot-subtitle)) > .fi-ta-selection-cell + .fi-ta-cell {
-            padding-left: 2rem !important;
-        }
-
-        .fi-ta-table > tbody > tr.fm-mobile-card:has(.fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action)) > .fm-slot-badge {
-            margin-right: 2.25rem;
-        }
-
-        .fi-ta-table > tbody > tr.fm-mobile-card:has(.fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action)):not(:has(> .fm-slot-title, > .fm-slot-subtitle)):not(:has(> .fi-ta-selection-cell)) > .fi-ta-cell:nth-child(2):not(:has(.fi-ta-actions)),
-        .fi-ta-table > tbody > tr.fm-mobile-card:has(.fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action)):not(:has(> .fm-slot-title, > .fm-slot-subtitle)):has(> .fi-ta-selection-cell) > .fi-ta-cell:nth-child(3):not(:has(.fi-ta-actions)) {
-            padding-right: 2.25rem !important;
-        }
-
         .fi-ta-table > tbody > tr.fm-mobile-card > .fi-ta-cell:not(.fi-ta-selection-cell):not(.lg\:fi-visible):not(.xl\:fi-visible):not(.\32xl\:fi-visible) {
             display: block;
             min-width: 0;
-            padding: 0 !important;
+            padding: 0;
         }
 
         .fi-ta-table > tbody > tr.fm-mobile-card > .fi-ta-cell .fi-ta-cell-content {
@@ -115,6 +109,26 @@
             grid-row: 2;
             margin-top: 0.125rem;
             align-self: start;
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell) > .fm-slot-title,
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell) > .fm-slot-subtitle {
+            padding-left: 2rem !important;
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell):not(:has(> .fm-slot-title, > .fm-slot-subtitle)) > .fi-ta-cell:not(.fi-ta-selection-cell):first-of-type,
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell):not(:has(> .fm-slot-title, > .fm-slot-subtitle)) > .fi-ta-selection-cell + .fi-ta-cell,
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fi-ta-selection-cell):not(:has(> .fm-slot-title, > .fm-slot-subtitle)) > :nth-child(1 of .fi-ta-cell:not(.fi-ta-selection-cell):not(.lg\:fi-visible):not(.xl\:fi-visible):not(.\32xl\:fi-visible):not(:has(.fi-ta-actions))) {
+            padding-left: 2rem !important;
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(.fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action)) > .fm-slot-badge {
+            margin-right: 2.25rem;
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(.fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action)):not(:has(> .fm-slot-title, > .fm-slot-subtitle)):not(:has(> .fi-ta-selection-cell)) > .fi-ta-cell:nth-child(2):not(:has(.fi-ta-actions)),
+        .fi-ta-table > tbody > tr.fm-mobile-card:has(.fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action)):not(:has(> .fm-slot-title, > .fm-slot-subtitle)):has(> .fi-ta-selection-cell) > .fi-ta-cell:nth-child(3):not(:has(.fi-ta-actions)) {
+            padding-right: 2.25rem !important;
         }
 
         .fi-ta-table > tbody > tr.fm-mobile-card:has(> .fm-slot-badge) > .fm-slot-title,
