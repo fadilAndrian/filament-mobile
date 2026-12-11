@@ -10,6 +10,12 @@ A zero-build-step Filament v4 & v5 plugin providing:
 - **"More" Bottom Sheet** featuring a pinned user header with a built-in Grid/List view switch (persisted in `localStorage`), a scrollable menu area (icon grid or compact list with configurable columns) auto-synced from the remaining available panel navigation items (+ Profile), and a pinned Log Out button
 - **Automatic Compact Mobile Card Tables** for **all** Filament tables via `Table::configureUsing(...)` — keeping standard Filament tables on desktop (`>= 1024px`) and transforming into clean cards below `1024px` (`1` column on `< 640px`, `2` columns on `640px–1023px`) while preserving `TextColumn::make()`, `visibleFrom()`, sorting, selection checkboxes, and action buttons
 
+## Screenshots
+
+| Compact Table Cards | Row More Actions (`⋮`) | More Sheet (Grid) | More Sheet (List) |
+| :---: | :---: | :---: | :---: |
+| ![Compact Mobile Table Cards](https://raw.githubusercontent.com/fadilAndrian/filament-mobile-layout/main/art/compact-table-cards.jpg) | ![Compact Table More Actions](https://raw.githubusercontent.com/fadilAndrian/filament-mobile-layout/main/art/compact-table-more-action.jpg) | ![More Bottom Sheet Grid Layout](https://raw.githubusercontent.com/fadilAndrian/filament-mobile-layout/main/art/more-sheet-grid.jpg) | ![More Bottom Sheet List Layout](https://raw.githubusercontent.com/fadilAndrian/filament-mobile-layout/main/art/more-sheet-list.jpg) |
+
 ## Requirements
 
 - PHP `^8.2`
