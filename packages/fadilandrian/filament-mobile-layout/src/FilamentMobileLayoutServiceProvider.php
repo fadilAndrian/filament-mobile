@@ -7,6 +7,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Columns\Column;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Tables\View\TablesRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
@@ -23,7 +24,17 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
     /**
      * @var WeakMap<Table, bool> | null
      */
+    protected static ?WeakMap $processedTables = null;
+
+    /**
+     * @var WeakMap<Table, bool> | null
+     */
     protected static ?WeakMap $processedActionTables = null;
+
+    /**
+     * @var WeakMap<Column, string> | null
+     */
+    protected static ?WeakMap $columnSlots = null;
 
     public function register(): void
     {
@@ -63,7 +74,7 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
                     $table = $this;
 
                     $this->extraAttributes(static function () use ($table): array {
-                        FilamentMobileLayoutServiceProvider::groupOverflowRecordActionsForMobile($table);
+                        FilamentMobileLayoutServiceProvider::prepareCompactMobileTable($table);
 
                         return [];
                     }, merge: true);
@@ -91,6 +102,8 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
         if (! Column::hasMacro('mobileTitle')) {
             Column::macro('mobileTitle', function (): Column {
                 /** @var Column $this */
+                FilamentMobileLayoutServiceProvider::setColumnMobileSlot($this, 'title');
+
                 return $this->extraCellAttributes(['class' => 'fm-slot-title'], merge: true);
             });
         }
@@ -98,6 +111,8 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
         if (! Column::hasMacro('mobileSubtitle')) {
             Column::macro('mobileSubtitle', function (): Column {
                 /** @var Column $this */
+                FilamentMobileLayoutServiceProvider::setColumnMobileSlot($this, 'subtitle');
+
                 return $this->extraCellAttributes(['class' => 'fm-slot-subtitle'], merge: true);
             });
         }
@@ -105,6 +120,8 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
         if (! Column::hasMacro('mobileBadge')) {
             Column::macro('mobileBadge', function (): Column {
                 /** @var Column $this */
+                FilamentMobileLayoutServiceProvider::setColumnMobileSlot($this, 'badge');
+
                 return $this->extraCellAttributes(['class' => 'fm-slot-badge'], merge: true);
             });
         }
@@ -120,12 +137,23 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
             constant(TablesRenderHook::class . '::CONTENT_BEFORE'),
             function (?Table $table = null): string {
                 if ($table !== null) {
-                    static::groupOverflowRecordActionsForMobile($table);
+                    static::prepareCompactMobileTable($table);
                 }
 
                 return '';
             },
         );
+    }
+
+    public static function setColumnMobileSlot(Column $column, string $slot): void
+    {
+        static::$columnSlots ??= new WeakMap;
+        static::$columnSlots[$column] = $slot;
+    }
+
+    public static function getColumnMobileSlot(Column $column): ?string
+    {
+        return static::$columnSlots[$column] ?? null;
     }
 
     public static function setTableCompactOnMobile(Table $table, bool $enabled): void
@@ -137,6 +165,77 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
     public static function isTableCompactOnMobile(Table $table): bool
     {
         return (bool) (static::$compactTables[$table] ?? false);
+    }
+
+    public static function prepareCompactMobileTable(Table $table): void
+    {
+        if (! static::isTableCompactOnMobile($table)) {
+            return;
+        }
+
+        static::$processedTables ??= new WeakMap;
+
+        if (static::$processedTables[$table] ?? false) {
+            return;
+        }
+
+        static::$processedTables[$table] = true;
+
+        static::assignDefaultMobileSlots($table);
+        static::groupOverflowRecordActionsForMobile($table);
+    }
+
+    public static function assignDefaultMobileSlots(Table $table): void
+    {
+        if (! static::isTableCompactOnMobile($table)) {
+            return;
+        }
+
+        if (method_exists($table, 'hasColumnsLayout') && $table->hasColumnsLayout()) {
+            return;
+        }
+
+        $visibleColumns = $table->getVisibleColumns();
+
+        foreach ($visibleColumns as $column) {
+            if (in_array(static::getColumnMobileSlot($column), ['title', 'subtitle'], true)) {
+                return;
+            }
+        }
+
+        $candidates = [];
+
+        foreach ($visibleColumns as $column) {
+            if (static::getColumnMobileSlot($column) === 'badge') {
+                continue;
+            }
+
+            if (method_exists($column, 'getVisibleFrom') && in_array($column->getVisibleFrom(), ['lg', 'xl', '2xl'], true)) {
+                continue;
+            }
+
+            if (! ($column instanceof TextColumn)) {
+                continue;
+            }
+
+            if (method_exists($column, 'isBadge') && $column->isBadge()) {
+                continue;
+            }
+
+            $candidates[] = $column;
+
+            if (count($candidates) === 2) {
+                break;
+            }
+        }
+
+        if (isset($candidates[0])) {
+            $candidates[0]->mobileTitle();
+        }
+
+        if (isset($candidates[1])) {
+            $candidates[1]->mobileSubtitle();
+        }
     }
 
     public static function groupOverflowRecordActionsForMobile(Table $table): void
@@ -171,12 +270,16 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
                 $hasGroup = true;
 
                 foreach (static::flattenActionGroup($action) as $groupedAction) {
+                    if ($groupedAction->isBulk()) {
+                        continue;
+                    }
+
                     $flattened[] = [
                         'action' => $groupedAction,
                         'fromGroup' => true,
                     ];
                 }
-            } else {
+            } elseif (! $action->isBulk()) {
                 $flattened[] = [
                     'action' => $action,
                     'fromGroup' => false,
@@ -188,47 +291,63 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
             return;
         }
 
-        $updatedActions = [];
-        $mobileOverflowItems = [];
+        $directEntries = array_slice($flattened, 0, 2);
+        $overflowEntries = array_slice($flattened, 2);
+
         $directActionKeys = [];
 
-        foreach (array_slice($flattened, 0, 2) as $entry) {
+        foreach ($directEntries as $entry) {
             $directActionKeys[spl_object_id($entry['action'])] = true;
         }
+
+        // Clone mobile direct & overflow actions BEFORE marking desktop originals as hidden on mobile
+        $mobileDirectActions = [];
+
+        foreach ($directEntries as $entry) {
+            if ($entry['fromGroup']) {
+                $mobileDirectActions[] = static::cloneActionForMobileDirect($entry['action']);
+            }
+        }
+
+        $mobileOverflowItems = [];
+
+        foreach ($overflowEntries as $entry) {
+            $mobileOverflowItems[] = static::cloneActionForMobileDropdown($entry['action']);
+        }
+
+        $updatedActions = [];
 
         // Preserve original desktop structure (hiding desktop-only overflow/groups below 1024px)
         foreach ($actions as $action) {
             if ($action instanceof ActionGroup) {
-                $action->extraDropdownAttributes(['class' => 'fm-mobile-overflow-action'], merge: true);
+                if (method_exists($action, 'extraDropdownAttributes')) {
+                    $action->extraDropdownAttributes(['class' => 'fm-mobile-overflow-action'], merge: true);
+                }
+
+                $action->extraAttributes(['class' => 'fm-mobile-desktop-group'], merge: true);
                 $updatedActions[] = $action;
 
                 continue;
             }
 
-            if (! isset($directActionKeys[spl_object_id($action)])) {
+            if (! $action->isBulk() && ! isset($directActionKeys[spl_object_id($action)])) {
                 $action->extraAttributes(['class' => 'fm-mobile-overflow-action'], merge: true);
             }
 
             $updatedActions[] = $action;
         }
 
-        // Promote top 2 actions extracted from desktop ActionGroups for mobile direct display
-        foreach (array_slice($flattened, 0, 2) as $entry) {
-            if (! $entry['fromGroup']) {
-                continue;
-            }
-
-            $updatedActions[] = static::cloneActionForMobileDirect($entry['action']);
-        }
-
-        // Group 3rd+ actions into a mobile-only ActionGroup in the top-right corner
-        foreach (array_slice($flattened, 2) as $entry) {
-            $mobileOverflowItems[] = static::cloneActionForMobileDropdown($entry['action']);
-        }
+        array_push($updatedActions, ...$mobileDirectActions);
 
         if ($mobileOverflowItems !== []) {
-            $updatedActions[] = ActionGroup::make($mobileOverflowItems)
-                ->extraDropdownAttributes(['class' => 'fm-mobile-more-action'], merge: true);
+            $mobileMoreGroup = ActionGroup::make($mobileOverflowItems)
+                ->extraAttributes(['class' => 'fm-mobile-more-action'], merge: true);
+
+            if (method_exists($mobileMoreGroup, 'extraDropdownAttributes')) {
+                $mobileMoreGroup->extraDropdownAttributes(['class' => 'fm-mobile-more-action'], merge: true);
+            }
+
+            $updatedActions[] = $mobileMoreGroup;
         }
 
         $table->recordActions($updatedActions);

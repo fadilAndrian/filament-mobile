@@ -72,12 +72,16 @@ class FilamentMobileLabTest extends TestCase
         $this->get('/admin/products')
             ->assertOk()
             ->assertSee('fi-ta-table-stacked-on-mobile')
-            ->assertSee('fm-mobile-card');
+            ->assertSee('fm-mobile-card')
+            ->assertSee('fm-slot-title')
+            ->assertSee('fm-slot-subtitle');
 
         $this->get('/admin/categories')
             ->assertOk()
             ->assertSee('fi-ta-table-stacked-on-mobile')
-            ->assertSee('fm-mobile-card');
+            ->assertSee('fm-mobile-card')
+            ->assertSee('fm-slot-title')
+            ->assertSee('fm-slot-subtitle');
 
         $this->get('/admin/orders')
             ->assertOk()
@@ -177,7 +181,13 @@ class FilamentMobileLabTest extends TestCase
         $this->assertStringContainsString('.fi-dropdown-list:has(> .fi-btn)', $stylesHtml);
         $this->assertStringContainsString('.fm-mobile-direct-action', $stylesHtml);
         $this->assertStringContainsString('.fm-mobile-overflow-action', $stylesHtml);
+        $this->assertStringContainsString('.fm-mobile-desktop-group', $stylesHtml);
+        $this->assertStringContainsString('.fi-dropdown:has(> .fi-dropdown-trigger > .fm-mobile-desktop-group)', $stylesHtml);
         $this->assertStringContainsString('.fm-mobile-more-action', $stylesHtml);
+        $this->assertStringContainsString('.fi-dropdown:has(.fm-mobile-more-action)', $stylesHtml);
+        $this->assertStringContainsString('.fi-link:not(.fm-mobile-overflow-action)', $stylesHtml);
+        $this->assertStringContainsString(':not(:has(.fm-mobile-more-action)) > .fm-slot-badge', $stylesHtml);
+        $this->assertStringNotContainsString(':not(:has(.fi-dropdown-list > *))', $stylesHtml);
 
         filament()->setCurrentPanel(filament()->getPanel('admin'));
         filament()->bootCurrentPanel();
@@ -217,6 +227,8 @@ class FilamentMobileLabTest extends TestCase
         );
         $this->assertSame(['delete', 'archive'], $groupedNames);
         $this->assertSame(Action::GROUPED_VIEW, $actions[4]->getActions()[0]->getView());
+        $this->assertSame([], $actions[4]->getActions()[0]->getExtraAttributes());
+        $this->assertSame([], $actions[4]->getActions()[1]->getExtraAttributes());
 
         $optedOutTable = Table::make($livewire)
             ->compactOnMobile(false)
@@ -262,6 +274,7 @@ class FilamentMobileLabTest extends TestCase
         $groupedActions = $groupedAllTable->getRecordActions();
         $this->assertCount(4, $groupedActions);
         $this->assertInstanceOf(ActionGroup::class, $groupedActions[0]);
+        $this->assertSame('fm-mobile-desktop-group', $groupedActions[0]->getExtraAttributes()['class'] ?? null);
         $this->assertSame('fm-mobile-overflow-action', $groupedActions[0]->getExtraDropdownAttributes()['class'] ?? null);
         $this->assertSame('lihat', $groupedActions[1]->getName());
         $this->assertSame('fm-mobile-direct-action', $groupedActions[1]->getExtraAttributes()['class'] ?? null);
@@ -269,6 +282,7 @@ class FilamentMobileLabTest extends TestCase
         $this->assertSame('preview', $groupedActions[2]->getName());
         $this->assertSame('fm-mobile-direct-action', $groupedActions[2]->getExtraAttributes()['class'] ?? null);
         $this->assertInstanceOf(ActionGroup::class, $groupedActions[3]);
+        $this->assertSame('fm-mobile-more-action', $groupedActions[3]->getExtraAttributes()['class'] ?? null);
         $this->assertSame('fm-mobile-more-action', $groupedActions[3]->getExtraDropdownAttributes()['class'] ?? null);
         $this->assertSame(['edit', 'delete'], array_map(
             static fn (Action | ActionGroup $action): string => $action->getName(),
@@ -292,7 +306,27 @@ class FilamentMobileLabTest extends TestCase
         $groupedTwoActions = $groupedTwoTable->getRecordActions();
         $this->assertCount(3, $groupedTwoActions);
         $this->assertInstanceOf(ActionGroup::class, $groupedTwoActions[0]);
+        $this->assertSame('fm-mobile-desktop-group', $groupedTwoActions[0]->getExtraAttributes()['class'] ?? null);
+        $this->assertSame('fm-mobile-overflow-action', $groupedTwoActions[0]->getExtraDropdownAttributes()['class'] ?? null);
         $this->assertSame('lihat', $groupedTwoActions[1]->getName());
         $this->assertSame('preview', $groupedTwoActions[2]->getName());
+
+        // Auto-assign mobileTitle & mobileSubtitle when not explicitly configured
+        $autoSlotTable = Table::make($livewire)
+            ->columns([
+                TextColumn::make('desktop_id')->visibleFrom('lg'),
+                TextColumn::make('invoice_number'),
+                TextColumn::make('customer.name'),
+                TextColumn::make('status')->badge(),
+                TextColumn::make('total'),
+            ]);
+
+        $autoSlotTable->getExtraAttributes();
+        $columns = $autoSlotTable->getVisibleColumns();
+        $this->assertNull(FilamentMobileLayoutServiceProvider::getColumnMobileSlot($columns['desktop_id']));
+        $this->assertSame('title', FilamentMobileLayoutServiceProvider::getColumnMobileSlot($columns['invoice_number']));
+        $this->assertSame('subtitle', FilamentMobileLayoutServiceProvider::getColumnMobileSlot($columns['customer.name']));
+        $this->assertNull(FilamentMobileLayoutServiceProvider::getColumnMobileSlot($columns['status']));
+        $this->assertNull(FilamentMobileLayoutServiceProvider::getColumnMobileSlot($columns['total']));
     }
 }
