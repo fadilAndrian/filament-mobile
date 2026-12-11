@@ -176,8 +176,10 @@ class FilamentMobileLabTest extends TestCase
 
         $this->assertStringContainsString('left: 0.875rem !important;', $stylesHtml);
         $this->assertStringContainsString('padding-left: 2rem !important;', $stylesHtml);
-        $this->assertStringContainsString('top: 0.625rem !important;', $stylesHtml);
-        $this->assertStringContainsString('right: 0.625rem !important;', $stylesHtml);
+        $this->assertStringContainsString('top: 0.375rem !important;', $stylesHtml);
+        $this->assertStringContainsString('right: 0.375rem !important;', $stylesHtml);
+        $this->assertStringContainsString('min-width: 2.75rem !important;', $stylesHtml);
+        $this->assertStringContainsString('min-height: 2.75rem !important;', $stylesHtml);
         $this->assertStringContainsString('.fi-dropdown-list:has(> .fi-btn)', $stylesHtml);
         $this->assertStringContainsString('.fm-mobile-direct-action', $stylesHtml);
         $this->assertStringContainsString('.fm-mobile-overflow-action', $stylesHtml);
@@ -310,6 +312,33 @@ class FilamentMobileLabTest extends TestCase
         $this->assertSame('fm-mobile-overflow-action', $groupedTwoActions[0]->getExtraDropdownAttributes()['class'] ?? null);
         $this->assertSame('lihat', $groupedTwoActions[1]->getName());
         $this->assertSame('preview', $groupedTwoActions[2]->getName());
+
+        // Filament v4 ViewComponent::render() evaluates viewData() before reading getRecordActions()
+        $viewDataTable = Table::make($livewire)
+            ->columns([
+                TextColumn::make('name'),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    Action::make('lihat'),
+                    Action::make('ubah'),
+                    Action::make('hapus'),
+                ]),
+            ]);
+
+        $viewDataTable->getViewData();
+        $viewDataActions = $viewDataTable->getRecordActions();
+        $this->assertCount(4, $viewDataActions);
+        $this->assertSame('lihat', $viewDataActions[1]->getName());
+        $this->assertSame(Action::LINK_VIEW, $viewDataActions[1]->getView());
+        $this->assertSame('ubah', $viewDataActions[2]->getName());
+        $this->assertSame(Action::LINK_VIEW, $viewDataActions[2]->getView());
+        $this->assertInstanceOf(ActionGroup::class, $viewDataActions[3]);
+        $this->assertSame('fm-mobile-more-action', $viewDataActions[3]->getExtraAttributes()['class'] ?? null);
+        $this->assertSame(['hapus'], array_map(
+            static fn (Action | ActionGroup $action): string => $action->getName(),
+            $viewDataActions[3]->getActions(),
+        ));
 
         // Auto-assign mobileTitle & mobileSubtitle when not explicitly configured
         $autoSlotTable = Table::make($livewire)

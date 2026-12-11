@@ -156,7 +156,7 @@
 
         .fi-ta-table > tbody > tr.fm-mobile-card:has(.fm-mobile-more-action):not(:has(> .fm-slot-title, > .fm-slot-subtitle)):not(:has(> .fi-ta-selection-cell)) > .fi-ta-cell:nth-child(2):not(:has(.fi-ta-actions)),
         .fi-ta-table > tbody > tr.fm-mobile-card:has(.fm-mobile-more-action):not(:has(> .fm-slot-title, > .fm-slot-subtitle)):has(> .fi-ta-selection-cell) > .fi-ta-cell:nth-child(3):not(:has(.fi-ta-actions)) {
-            padding-right: 2.25rem !important;
+            padding-right: 2.625rem !important;
         }
 
         .fi-ta-table > tbody > tr.fm-mobile-card:not(:has(.fm-mobile-more-action)):has(> .fm-slot-badge) > .fm-slot-title,
@@ -166,7 +166,7 @@
 
         .fi-ta-table > tbody > tr.fm-mobile-card:has(.fm-mobile-more-action) > .fm-slot-title,
         .fi-ta-table > tbody > tr.fm-mobile-card:has(.fm-mobile-more-action) > .fm-slot-subtitle {
-            padding-right: 2.5rem !important;
+            padding-right: 2.625rem !important;
         }
 
         .fi-ta-table > tbody > tr.fm-mobile-card:not(:has(.fm-mobile-more-action)) > .fm-slot-badge {
@@ -238,9 +238,40 @@
 
         .fi-ta-table > tbody > tr.fm-mobile-card .fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action):not(:has(> .fi-dropdown-trigger > .fm-mobile-desktop-group)) {
             position: absolute !important;
-            top: 0.625rem !important;
-            right: 0.625rem !important;
+            top: 0.375rem !important;
+            right: 0.375rem !important;
             z-index: 2;
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card .fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action):not(:has(> .fi-dropdown-trigger > .fm-mobile-desktop-group)) > .fi-dropdown-trigger {
+            display: inline-flex;
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card .fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action):not(:has(> .fi-dropdown-trigger > .fm-mobile-desktop-group)) > .fi-dropdown-trigger > :is(button, a, .fi-icon-btn, .fm-mobile-more-action) {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            width: 2.75rem !important;
+            height: 2.75rem !important;
+            min-width: 2.75rem !important;
+            min-height: 2.75rem !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border-radius: 0.625rem;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card .fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action):not(:has(> .fi-dropdown-trigger > .fm-mobile-desktop-group)) > .fi-dropdown-trigger > :is(button, a, .fi-icon-btn, .fm-mobile-more-action):is(:hover, :active, :focus-visible) {
+            background-color: rgba(107, 114, 128, 0.1);
+        }
+
+        .dark .fi-ta-table > tbody > tr.fm-mobile-card .fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action):not(:has(> .fi-dropdown-trigger > .fm-mobile-desktop-group)) > .fi-dropdown-trigger > :is(button, a, .fi-icon-btn, .fm-mobile-more-action):is(:hover, :active, :focus-visible) {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .fi-ta-table > tbody > tr.fm-mobile-card .fi-ta-actions > .fi-dropdown:not(.fm-mobile-overflow-action):not(:has(> .fi-dropdown-trigger > .fm-mobile-desktop-group)) > .fi-dropdown-trigger > :is(button, a, .fi-icon-btn, .fm-mobile-more-action) svg {
+            width: 1.375rem !important;
+            height: 1.375rem !important;
         }
 
         .fi-ta-table > tbody > tr.fm-mobile-card .fi-ta-actions:has(> :not(.fi-dropdown):not(.fm-mobile-overflow-action)) {

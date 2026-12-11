@@ -73,11 +73,15 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
                 if ($enabled) {
                     $table = $this;
 
-                    $this->extraAttributes(static function () use ($table): array {
+                    $prepare = static function () use ($table): array {
                         FilamentMobileLayoutServiceProvider::prepareCompactMobileTable($table);
 
                         return [];
-                    }, merge: true);
+                    };
+
+                    // Filament v4 Table::render() evaluates viewData() before index.blade.php snapshots getRecordActions().
+                    $this->viewData($prepare);
+                    $this->extraAttributes($prepare, merge: true);
                 }
 
                 return $this->recordClasses($enabled ? 'fm-mobile-card' : null);
@@ -376,6 +380,7 @@ class FilamentMobileLayoutServiceProvider extends ServiceProvider
         return $action
             ->getClone()
             ->group(null)
+            ->defaultView(Action::LINK_VIEW)
             ->extraAttributes(['class' => 'fm-mobile-direct-action'], merge: true);
     }
 
